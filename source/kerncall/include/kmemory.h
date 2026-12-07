@@ -8,7 +8,8 @@
 #ifndef XASMOS_KMEMORY_H
 #define XASMOS_KMEMORY_H
 
-#include "efi_types.h"
+#include "xtypes.h"
+#include "boot_info.h"
 
 /* 4 KiB physical frame */
 #define XERET_FRAME_SHIFT   12

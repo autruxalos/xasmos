@@ -1,6 +1,6 @@
 /******************************************************************************
  * XASMOS - endpoints: receiver-owned objects for transferring titularity
- * Path: source/arch/amd64/kernel/xeret/mem/endpoint.h
+ * Path: source/core/exo/mem/endpoint.h
  *
  * The receiver creates an endpoint and holds RECV. It mints SEND for the holder
  * it trusts to offer to it. A giver offers a token with GIVE through a SEND; the

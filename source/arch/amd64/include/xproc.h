@@ -5,13 +5,11 @@
 #ifndef XASMOS_XPROC_H
 #define XASMOS_XPROC_H
 
-#include "efi_types.h"
+#include "xtypes.h"
 #include "paging.h"
+#include "xabi.h"
 
 /* int 0x80 convention: rax = number, rdi = argument; result in rax. */
-#define XSYS_EXIT   1u    /* rdi = exit code; does not return                    */
-#define XSYS_LOG    2u    /* rdi = value; kernel records it, returns 0           */
-#define XSYS_YIELD  3u    /* give the CPU back; resumes with rax = 0             */
 
 /* Resource syscalls. Arguments travel in rdi, rsi, rdx; nothing is ever a
  * pointer, so the kernel never dereferences user memory on their behalf,
@@ -19,30 +17,11 @@
  * validates it against the program's own page tables before reading.
  * Its fourth argument travels in rcx.
  * Result: rax = status (>= 0 ok, negative = XERR_*).                       */
-#define XSYS_ALLOC  4u    /* rdi=frames rsi=rights      -> rax=0, rdx=token   */
-#define XSYS_MAP    5u    /* rdi=token rsi=virt rdx=perms (XPERM_*) -> rax    */
-#define XSYS_UNMAP  6u    /* rdi=virt                   -> rax                */
-#define XSYS_FREE   7u    /* rdi=token                  -> rax                */
-#define XSYS_INFO   8u    /* rdi=XINFO_*                -> rax=value or XERR  */
 /* 9 is reserved: the name-based request was retired (F4). */
-#define XSYS_QUEUE_CREATE 10u  /* rdi=entries (16..256, pow2) -> rax=0, rdx=token */
-#define XSYS_QUEUE_RING   11u  /* rdi=token -> rax=entries processed (a hint)    */
-#define XSYS_QUEUE_CLOSE  12u  /* rdi=token -> rax=0; released once drained      */
-#define XSYS_DERIVE      13u  /* rdi=parent rsi=first rdx=count rcx=rights -> rdx=child, rax=0 or XERR_* */
-#define XSYS_ALLOC_FROM  14u  /* rdi=budget rsi=frames rdx=rights -> rdx=token, rax=0 or XERR_* */
-#define XSYS_BUDGET_DERIVE 15u  /* rdi=budget rsi=frames -> rdx=child, rax=0 or XERR_* */
-#define XSYS_OFFER         16u  /* rdi=token (GIVE) rsi=SEND -> rax=0 or XERR_*           */
-#define XSYS_ACCEPT        17u  /* rdi=RECV -> rdx=token, rax=0 or XERR_*                 */
-#define XSYS_WRITE          18u
-#define XSYS_READLINE       19u
-#define XSYS_CLEAR          20u
 
 /* Size of the resource dispatch table. Every XSYS_* above must be below it:
  * the static assert in sys.c fails the build otherwise. */
-#define XSYS_TABLE_SIZE 32u
 
-#define XINFO_FRAMES_USED   0u
-#define XINFO_TOKENS_USED   2u
 
 /* Rights a process may ask for. DMA is deliberately absent: only the kernel
  * hands out device-facing memory. */

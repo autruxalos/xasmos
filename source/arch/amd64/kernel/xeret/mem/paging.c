@@ -13,6 +13,7 @@
  * Lock order (never reversed anywhere):  g_pt_lock  ->  ledger lock
  *                                        g_pt_lock  ->  physical lock
  ******************************************************************************/
+#include <stdint.h>
 #include "kmemory.h"
 #include "paging.h"
 #include "spinlock.h"

@@ -2,7 +2,8 @@
  * XASMOS - xeret entry point under UEFI (GOP framebuffer + memory handoff)
  * Path: source|arch|amd64|kernel|xeret|main.c
  ******************************************************************************/
-#include "efi_types.h"
+#include "xtypes.h"
+#include "boot_info.h"
 #include "kmemory.h"
 #include "capability.h"
 #include "paging.h"
@@ -10,7 +11,7 @@
 #include "lapic.h"
 #include "diag.h"
 
-extern void fb_console_init(FramebufferInfo *fb);
+extern void fb_console_init(XBootFramebuffer *fb);
 extern void xk_println(const char *str);
 extern void xk_print(const char *str);
 extern void xk_init_keyboard(void);
@@ -34,10 +35,15 @@ void kernel_main(XeretHandoff *hand) {
     diag_init();
     xk_init_keyboard();
 
-    xk_println("XASMOS MAINFRAME EXOKERNEL -- xeret (UEFI/GOP)");
-    xk_println("Boot Services exited. Handoff accepted.");
+    xk_println("XASMOS MAINFRAME EXOKERNEL -- xeret");
+    if (hand->origin == XBOOT_ORIGIN_BIOS) {
+        xk_println(hand->fb.base ? "Legacy BIOS handoff accepted (VESA)."
+                                 : "Legacy BIOS handoff accepted (serial console).");
+    } else {
+        xk_println("Boot Services exited. Handoff accepted. (UEFI/GOP)");
+    }
 
-    if (hand->magic != XERET_HANDOFF_MAGIC) {
+    if (hand->magic != XBOOT_MAGIC) {
         xk_println("EXBADBOOT: handoff magic mismatch. Halting.");
         serial_puts("EXBADBOOT: handoff magic mismatch\n");
         for (;;) { __asm__ volatile ("cli; hlt"); }

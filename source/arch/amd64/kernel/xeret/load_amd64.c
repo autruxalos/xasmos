@@ -6,10 +6,10 @@
  * permissions) lives in core/exb/load.c and in the ledger and paging code.
  ******************************************************************************/
 #include <stdint.h>
-#include "efi_types.h"
+#include "xtypes.h"
 #include "capability.h"
-#include "mem/budget.h"
-#include "mem/budget.h"
+#include <budget.h>
+#include <budget.h>
 #include "paging.h"
 #include "xload.h"
 #include "xload_backend.h"

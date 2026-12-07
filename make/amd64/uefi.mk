@@ -30,16 +30,16 @@ SRCS := \
         arch/amd64/kernel/xeret/lapic.c \
         arch/amd64/kernel/xeret/proc.c \
         arch/amd64/kernel/xeret/sys.c \
-        arch/amd64/kernel/xeret/xring.c \
-        arch/amd64/kernel/xeret/xring_table.c \
-        arch/amd64/kernel/xeret/mem/owner.c \
-        arch/amd64/kernel/xeret/mem/derive_call.c \
-        arch/amd64/kernel/xeret/mem/endpoint.c \
-        arch/amd64/kernel/xeret/xring_boot.c \
+        core/exo/ring/xring.c \
+        core/exo/ring/xring_table.c \
+        core/exo/mem/owner.c \
+        core/exo/mem/derive_call.c \
+        core/exo/mem/endpoint.c \
+        core/exo/ring/xring_boot.c \
         arch/amd64/kernel/xeret/load_amd64.c \
-        arch/amd64/kernel/xeret/mem/physical.c \
+        core/exo/mem/physical.c \
         arch/amd64/kernel/xeret/mem/paging.c \
-        arch/amd64/kernel/xeret/mem/token_ledger.c \
+        core/exo/mem/token_ledger.c \
         arch/amd64/drivers/pci/pci.c \
         arch/amd64/init/exit/exit.c \
         arch/amd64/init/exit/stage_volumes.c \
@@ -72,7 +72,7 @@ SRCS := \
 	arch/amd64/drivers/usb/xhci/xhci.c \
 	arch/amd64/drivers/usb/storage/usb_msc_q.c \
 	arch/amd64/drivers/usb/storage/usb_msc.c      arch/amd64/drivers/usb/hid/usb_hid.c      arch/amd64/drivers/usb/hid/usb_hid_q.c      arch/amd64/drivers/net/e1000/e1000.c      arch/amd64/drivers/net/e1000/e1000_q.c      arch/amd64/drivers/audio/hda/hda.c      arch/amd64/drivers/audio/hda/hda_q.c      arch/amd64/drivers/iommu/ivrs_q.c      arch/amd64/boot/exord/bios/bios_handoff.c \
-        arch/amd64/syslib/core/path.c \
+        core/exfs/path.c \
         core/xerlibc/src/mem.c \
         core/xerlibc/src/str.c \
         core/xerlibc/src/fmt.c \
@@ -96,7 +96,7 @@ CLANG_RES ?= $(if $(wildcard third_party/clang-res/21/include),third_party/clang
 CFLAGS := -target x86_64-unknown-windows -ffreestanding -fshort-wchar \
           -isystem $(CLANG_RES)/include \
           -mno-red-zone -fno-stack-protector -fno-stack-check -Wall -Wextra \
-          -I$(SRC_DIR)/kerncall/include -I$(SRC_DIR)/arch/amd64/kernel/xeret/mem \
+          -I$(SRC_DIR)/kerncall/include -I$(SRC_DIR)/core/exo/include \
           -I$(SRC_DIR)/arch/amd64/include \
           -I$(SRC_DIR)/core/xerlibc/include \
           -I$(SRC_DIR)/core/blk \
@@ -183,31 +183,31 @@ $(HOST_BIN):
 	@mkdir -p $(HOST_BIN)
 
 $(HOST_BIN)/xtok_blk_test: $(HOST_BIN) tests/core/xtok/xtok_blk_test.c \
-    $(SRC_DIR)/arch/amd64/kernel/xeret/mem/token_ledger.c $(SRC_DIR)/arch/amd64/kernel/xeret/mem/owner.c $(SRC_DIR)/core/blk/blk.c \
+    $(SRC_DIR)/core/exo/mem/token_ledger.c $(SRC_DIR)/core/exo/mem/owner.c $(SRC_DIR)/core/blk/blk.c \
     $(wildcard tests/core/xtok/stubs/*.h)
-	$(HOST_CC) -Itests/core/xtok/stubs -I$(SRC_DIR)/kerncall/include -I$(SRC_DIR)/arch/amd64/kernel/xeret/mem \
+	$(HOST_CC) -Itests/core/xtok/stubs -I$(SRC_DIR)/kerncall/include -I$(SRC_DIR)/core/exo/include \
 	  -I$(SRC_DIR)/arch/amd64/boot/exord/efi -I$(SRC_DIR)/core/blk \
 	  tests/core/xtok/xtok_blk_test.c \
-	  $(SRC_DIR)/arch/amd64/kernel/xeret/mem/token_ledger.c $(SRC_DIR)/arch/amd64/kernel/xeret/mem/owner.c $(SRC_DIR)/core/blk/blk.c \
+	  $(SRC_DIR)/core/exo/mem/token_ledger.c $(SRC_DIR)/core/exo/mem/owner.c $(SRC_DIR)/core/blk/blk.c \
 	  -o $@
 
 $(HOST_BIN)/xtok_pin_test: $(HOST_BIN) tests/core/xtok/xtok_pin_test.c tests/core/xtok/host_stubs.c \
-    $(SRC_DIR)/arch/amd64/kernel/xeret/mem/token_ledger.c $(SRC_DIR)/arch/amd64/kernel/xeret/mem/owner.c $(SRC_DIR)/core/blk/blk.c
-	$(HOST_CC) -Itests/core/xtok/stubs -I$(SRC_DIR)/kerncall/include -I$(SRC_DIR)/arch/amd64/kernel/xeret/mem \
+    $(SRC_DIR)/core/exo/mem/token_ledger.c $(SRC_DIR)/core/exo/mem/owner.c $(SRC_DIR)/core/blk/blk.c
+	$(HOST_CC) -Itests/core/xtok/stubs -I$(SRC_DIR)/kerncall/include -I$(SRC_DIR)/core/exo/include \
 	  -I$(SRC_DIR)/arch/amd64/boot/exord/efi -I$(SRC_DIR)/core/blk -Itests/core/xtok \
 	  tests/core/xtok/xtok_pin_test.c tests/core/xtok/host_stubs.c \
-	  $(SRC_DIR)/arch/amd64/kernel/xeret/mem/token_ledger.c $(SRC_DIR)/arch/amd64/kernel/xeret/mem/owner.c $(SRC_DIR)/core/blk/blk.c \
+	  $(SRC_DIR)/core/exo/mem/token_ledger.c $(SRC_DIR)/core/exo/mem/owner.c $(SRC_DIR)/core/blk/blk.c \
 	  -o $@
 
 $(HOST_BIN)/xring_test: $(HOST_BIN) tests/core/xring/xring_test.c tests/core/xtok/host_stubs.c \
-    $(SRC_DIR)/arch/amd64/kernel/xeret/xring.c $(SRC_DIR)/core/xqueue/xqueue.c \
-    $(SRC_DIR)/arch/amd64/kernel/xeret/mem/token_ledger.c $(SRC_DIR)/arch/amd64/kernel/xeret/mem/owner.c $(SRC_DIR)/core/blk/blk.c
-	$(HOST_CC) -Itests/core/xtok/stubs -I$(SRC_DIR)/kerncall/include -I$(SRC_DIR)/arch/amd64/kernel/xeret/mem \
+    $(SRC_DIR)/core/exo/ring/xring.c $(SRC_DIR)/core/xqueue/xqueue.c \
+    $(SRC_DIR)/core/exo/mem/token_ledger.c $(SRC_DIR)/core/exo/mem/owner.c $(SRC_DIR)/core/blk/blk.c
+	$(HOST_CC) -Itests/core/xtok/stubs -I$(SRC_DIR)/kerncall/include -I$(SRC_DIR)/core/exo/include \
 	  -I$(SRC_DIR)/arch/amd64/boot/exord/efi -I$(SRC_DIR)/core/blk \
 	  -I$(SRC_DIR)/core/xqueue -Itests/core/xtok \
 	  tests/core/xring/xring_test.c tests/core/xtok/host_stubs.c \
 	  $(SRC_DIR)/core/xqueue/xqueue.c \
-	  $(SRC_DIR)/arch/amd64/kernel/xeret/mem/token_ledger.c $(SRC_DIR)/arch/amd64/kernel/xeret/mem/owner.c $(SRC_DIR)/core/blk/blk.c \
+	  $(SRC_DIR)/core/exo/mem/token_ledger.c $(SRC_DIR)/core/exo/mem/owner.c $(SRC_DIR)/core/blk/blk.c \
 	  -o $@
 
 $(HOST_BIN)/irqvec_test: $(HOST_BIN) tests/core/irq/irqvec_test.c $(SRC_DIR)/core/irq/irqvec.c
@@ -228,8 +228,8 @@ $(HOST_BIN)/nvme_xq_test: $(HOST_BIN) tests/core/nvme/nvme_xq_test.c \
 	  tests/core/nvme/nvme_xq_test.c $(SRC_DIR)/arch/amd64/drivers/storage/nvme/nvme_xq.c \
 	  -o $@
 
-$(HOST_BIN)/con_token_test: $(HOST_BIN) tests/core/xtok/con_token_test.c tests/core/xtok/host_stubs.c $(SRC_DIR)/arch/amd64/kernel/xeret/mem/token_ledger.c $(SRC_DIR)/arch/amd64/kernel/xeret/mem/owner.c $(SRC_DIR)/core/blk/blk.c
-	$(HOST_CC) -Itests/core/xtok/stubs -I$(SRC_DIR)/kerncall/include -I$(SRC_DIR)/arch/amd64/kernel/xeret/mem -I$(SRC_DIR)/arch/amd64/boot/exord/efi -I$(SRC_DIR)/core/blk tests/core/xtok/con_token_test.c tests/core/xtok/host_stubs.c $(SRC_DIR)/arch/amd64/kernel/xeret/mem/token_ledger.c $(SRC_DIR)/arch/amd64/kernel/xeret/mem/owner.c $(SRC_DIR)/core/blk/blk.c -o $@
+$(HOST_BIN)/con_token_test: $(HOST_BIN) tests/core/xtok/con_token_test.c tests/core/xtok/host_stubs.c $(SRC_DIR)/core/exo/mem/token_ledger.c $(SRC_DIR)/core/exo/mem/owner.c $(SRC_DIR)/core/blk/blk.c
+	$(HOST_CC) -Itests/core/xtok/stubs -I$(SRC_DIR)/kerncall/include -I$(SRC_DIR)/core/exo/include -I$(SRC_DIR)/arch/amd64/boot/exord/efi -I$(SRC_DIR)/core/blk tests/core/xtok/con_token_test.c tests/core/xtok/host_stubs.c $(SRC_DIR)/core/exo/mem/token_ledger.c $(SRC_DIR)/core/exo/mem/owner.c $(SRC_DIR)/core/blk/blk.c -o $@
 
 $(HOST_BIN)/part_md0_test: $(HOST_BIN) tests/core/blk/part_md0_test.c $(SRC_DIR)/core/blk/blk.c $(SRC_DIR)/core/blk/ramdisk.c $(SRC_DIR)/core/blk/part.c $(SRC_DIR)/core/blk/md0.c
 	$(HOST_CC) -I$(SRC_DIR)/core/blk tests/core/blk/part_md0_test.c $(SRC_DIR)/core/blk/blk.c $(SRC_DIR)/core/blk/ramdisk.c $(SRC_DIR)/core/blk/part.c $(SRC_DIR)/core/blk/md0.c -o $@
@@ -254,7 +254,7 @@ $(HOST_BIN)/nvme_q_test: $(HOST_BIN) tests/core/nvme/nvme_q_test.c \
 
 NVME_SRC := $(SRC_DIR)/arch/amd64/drivers/storage/nvme
 NVME_TEST_INC := -I$(NVME_SRC) -I$(SRC_DIR)/arch/amd64/drivers/storage \
-    -I$(SRC_DIR)/arch/amd64/drivers/pci -I$(SRC_DIR)/kerncall/include -I$(SRC_DIR)/arch/amd64/kernel/xeret/mem -I$(SRC_DIR)/arch/amd64/include \
+    -I$(SRC_DIR)/arch/amd64/drivers/pci -I$(SRC_DIR)/kerncall/include -I$(SRC_DIR)/core/exo/include -I$(SRC_DIR)/arch/amd64/include \
     -I$(SRC_DIR)/core/xerlibc/include -I$(SRC_DIR)/core/blk -I$(SRC_DIR)/core/dev -I$(SRC_DIR)/core/irq \
     -I$(SRC_DIR)/core/xqueue -I$(SRC_DIR)/arch/amd64/boot/exord/efi -I$(SRC_DIR)/arch/amd64/kernel/xeret \
     -Itests/core/xtok/stubs
@@ -288,140 +288,140 @@ $(HOST_BIN)/nvme_stubs_busy.c: $(NVME_SRC)/nvme.c
 
 $(HOST_BIN)/nvme_busy_test: $(HOST_BIN) tests/core/nvme/nvme_busy_test.c $(HOST_BIN)/nvme_stubs_busy.c \
     tests/core/xtok/host_stubs.c $(NVME_SRC)/nvme_q.c $(NVME_SRC)/nvme_xq.c \
-    $(SRC_DIR)/arch/amd64/kernel/xeret/mem/token_ledger.c $(SRC_DIR)/arch/amd64/kernel/xeret/mem/owner.c $(SRC_DIR)/core/blk/blk.c
+    $(SRC_DIR)/core/exo/mem/token_ledger.c $(SRC_DIR)/core/exo/mem/owner.c $(SRC_DIR)/core/blk/blk.c
 	$(HOST_CC) $(NVME_TEST_INC) -Itests/core/xtok tests/core/nvme/nvme_busy_test.c \
 	  $(HOST_BIN)/nvme_stubs_busy.c tests/core/xtok/host_stubs.c $(NVME_SRC)/nvme_q.c $(NVME_SRC)/nvme_xq.c \
-	  $(SRC_DIR)/arch/amd64/kernel/xeret/mem/token_ledger.c $(SRC_DIR)/arch/amd64/kernel/xeret/mem/owner.c $(SRC_DIR)/core/blk/blk.c -o $@
+	  $(SRC_DIR)/core/exo/mem/token_ledger.c $(SRC_DIR)/core/exo/mem/owner.c $(SRC_DIR)/core/blk/blk.c -o $@
 
 $(HOST_BIN)/xring_inflight_test: $(HOST_BIN) tests/core/xring/xring_inflight_test.c \
-    $(SRC_DIR)/arch/amd64/kernel/xeret/xring.c tests/core/xtok/host_stubs.c
-	$(HOST_CC) -Itests/core/xtok/stubs -Itests/core/xtok -I$(SRC_DIR)/kerncall/include -I$(SRC_DIR)/arch/amd64/kernel/xeret/mem \
+    $(SRC_DIR)/core/exo/ring/xring.c tests/core/xtok/host_stubs.c
+	$(HOST_CC) -Itests/core/xtok/stubs -Itests/core/xtok -I$(SRC_DIR)/kerncall/include -I$(SRC_DIR)/core/exo/include \
 	  -I$(SRC_DIR)/arch/amd64/boot/exord/efi -I$(SRC_DIR)/core/blk -I$(SRC_DIR)/core/xqueue \
 	  tests/core/xring/xring_inflight_test.c tests/core/xtok/host_stubs.c \
-	  $(SRC_DIR)/core/xqueue/xqueue.c $(SRC_DIR)/arch/amd64/kernel/xeret/mem/token_ledger.c $(SRC_DIR)/arch/amd64/kernel/xeret/mem/owner.c \
+	  $(SRC_DIR)/core/xqueue/xqueue.c $(SRC_DIR)/core/exo/mem/token_ledger.c $(SRC_DIR)/core/exo/mem/owner.c \
 	  $(SRC_DIR)/core/blk/blk.c -o $@
 
 $(HOST_BIN)/xring_close_test: $(HOST_BIN) tests/core/xring/xring_close_test.c \
-    $(SRC_DIR)/arch/amd64/kernel/xeret/xring.c tests/core/xtok/host_stubs.c
-	$(HOST_CC) -Itests/core/xtok/stubs -Itests/core/xtok -I$(SRC_DIR)/kerncall/include -I$(SRC_DIR)/arch/amd64/kernel/xeret/mem \
+    $(SRC_DIR)/core/exo/ring/xring.c tests/core/xtok/host_stubs.c
+	$(HOST_CC) -Itests/core/xtok/stubs -Itests/core/xtok -I$(SRC_DIR)/kerncall/include -I$(SRC_DIR)/core/exo/include \
 	  -I$(SRC_DIR)/arch/amd64/boot/exord/efi -I$(SRC_DIR)/core/blk -I$(SRC_DIR)/core/xqueue \
 	  tests/core/xring/xring_close_test.c tests/core/xtok/host_stubs.c \
-	  $(SRC_DIR)/core/xqueue/xqueue.c $(SRC_DIR)/arch/amd64/kernel/xeret/mem/token_ledger.c $(SRC_DIR)/arch/amd64/kernel/xeret/mem/owner.c \
+	  $(SRC_DIR)/core/xqueue/xqueue.c $(SRC_DIR)/core/exo/mem/token_ledger.c $(SRC_DIR)/core/exo/mem/owner.c \
 	  $(SRC_DIR)/core/blk/blk.c -o $@
 
 $(HOST_BIN)/xring_table_test: $(HOST_BIN) tests/core/xring/xring_table_test.c \
-    $(SRC_DIR)/arch/amd64/kernel/xeret/xring.c $(SRC_DIR)/arch/amd64/kernel/xeret/xring_table.c \
+    $(SRC_DIR)/core/exo/ring/xring.c $(SRC_DIR)/core/exo/ring/xring_table.c \
     tests/core/xtok/host_stubs.c
-	$(HOST_CC) -I$(SRC_DIR)/arch/amd64/kernel/xeret/mem -Itests/core/xtok/stubs -Itests/core/xtok -I$(SRC_DIR)/kerncall/include -I$(SRC_DIR)/arch/amd64/kernel/xeret/mem \
+	$(HOST_CC) -I$(SRC_DIR)/core/exo/include -Itests/core/xtok/stubs -Itests/core/xtok -I$(SRC_DIR)/kerncall/include -I$(SRC_DIR)/core/exo/include \
 	  -I$(SRC_DIR)/arch/amd64/boot/exord/efi -I$(SRC_DIR)/core/blk -I$(SRC_DIR)/core/xqueue \
 	  tests/core/xring/xring_table_test.c tests/core/xtok/host_stubs.c \
-	  $(SRC_DIR)/core/xqueue/xqueue.c $(SRC_DIR)/arch/amd64/kernel/xeret/mem/token_ledger.c $(SRC_DIR)/arch/amd64/kernel/xeret/mem/owner.c \
+	  $(SRC_DIR)/core/xqueue/xqueue.c $(SRC_DIR)/core/exo/mem/token_ledger.c $(SRC_DIR)/core/exo/mem/owner.c \
 	  $(SRC_DIR)/core/blk/blk.c -o $@
 
 $(HOST_BIN)/xring_reentry_test: $(HOST_BIN) tests/core/xring/xring_reentry_test.c \
-    $(SRC_DIR)/arch/amd64/kernel/xeret/xring.c tests/core/xtok/host_stubs.c
-	$(HOST_CC) -Itests/core/xtok/stubs -Itests/core/xtok -I$(SRC_DIR)/kerncall/include -I$(SRC_DIR)/arch/amd64/kernel/xeret/mem \
+    $(SRC_DIR)/core/exo/ring/xring.c tests/core/xtok/host_stubs.c
+	$(HOST_CC) -Itests/core/xtok/stubs -Itests/core/xtok -I$(SRC_DIR)/kerncall/include -I$(SRC_DIR)/core/exo/include \
 	  -I$(SRC_DIR)/arch/amd64/boot/exord/efi -I$(SRC_DIR)/core/blk -I$(SRC_DIR)/core/xqueue \
 	  tests/core/xring/xring_reentry_test.c tests/core/xtok/host_stubs.c \
-	  $(SRC_DIR)/core/xqueue/xqueue.c $(SRC_DIR)/arch/amd64/kernel/xeret/mem/token_ledger.c $(SRC_DIR)/arch/amd64/kernel/xeret/mem/owner.c \
+	  $(SRC_DIR)/core/xqueue/xqueue.c $(SRC_DIR)/core/exo/mem/token_ledger.c $(SRC_DIR)/core/exo/mem/owner.c \
 	  $(SRC_DIR)/core/blk/blk.c -o $@
 
 $(HOST_BIN)/sha512_test: $(HOST_BIN) tests/core/crypto/sha512_test.c $(SRC_DIR)/core/crypto/sha512.c
 	$(HOST_CC) -I$(SRC_DIR)/core/crypto tests/core/crypto/sha512_test.c \
 	  $(SRC_DIR)/core/crypto/sha512.c -o $@
 
-$(HOST_BIN)/owner_test: $(HOST_BIN) tests/core/xtok/owner_test.c $(SRC_DIR)/arch/amd64/kernel/xeret/mem/owner.c \
-    $(SRC_DIR)/arch/amd64/kernel/xeret/mem/token_ledger.c tests/core/xtok/host_stubs.c
-	$(HOST_CC) -Itests/core/xtok/stubs -Itests/core/xtok -I$(SRC_DIR)/kerncall/include -I$(SRC_DIR)/arch/amd64/kernel/xeret/mem \
-	  -I$(SRC_DIR)/arch/amd64/boot/exord/efi -I$(SRC_DIR)/core/blk -I$(SRC_DIR)/arch/amd64/kernel/xeret/mem \
-	  tests/core/xtok/owner_test.c $(SRC_DIR)/arch/amd64/kernel/xeret/mem/owner.c \
-	  tests/core/xtok/host_stubs.c $(SRC_DIR)/arch/amd64/kernel/xeret/mem/token_ledger.c \
+$(HOST_BIN)/owner_test: $(HOST_BIN) tests/core/xtok/owner_test.c $(SRC_DIR)/core/exo/mem/owner.c \
+    $(SRC_DIR)/core/exo/mem/token_ledger.c tests/core/xtok/host_stubs.c
+	$(HOST_CC) -Itests/core/xtok/stubs -Itests/core/xtok -I$(SRC_DIR)/kerncall/include -I$(SRC_DIR)/core/exo/include \
+	  -I$(SRC_DIR)/arch/amd64/boot/exord/efi -I$(SRC_DIR)/core/blk -I$(SRC_DIR)/core/exo/include \
+	  tests/core/xtok/owner_test.c $(SRC_DIR)/core/exo/mem/owner.c \
+	  tests/core/xtok/host_stubs.c $(SRC_DIR)/core/exo/mem/token_ledger.c \
 	  $(SRC_DIR)/core/blk/blk.c -o $@
 
-$(HOST_BIN)/give_test: $(HOST_BIN) tests/core/xtok/give_test.c $(SRC_DIR)/arch/amd64/kernel/xeret/mem/owner.c \
-    $(SRC_DIR)/arch/amd64/kernel/xeret/mem/token_ledger.c tests/core/xtok/host_stubs.c
-	$(HOST_CC) -Itests/core/xtok/stubs -Itests/core/xtok -I$(SRC_DIR)/kerncall/include -I$(SRC_DIR)/arch/amd64/kernel/xeret/mem \
-	  -I$(SRC_DIR)/arch/amd64/kernel/xeret/mem \
+$(HOST_BIN)/give_test: $(HOST_BIN) tests/core/xtok/give_test.c $(SRC_DIR)/core/exo/mem/owner.c \
+    $(SRC_DIR)/core/exo/mem/token_ledger.c tests/core/xtok/host_stubs.c
+	$(HOST_CC) -Itests/core/xtok/stubs -Itests/core/xtok -I$(SRC_DIR)/kerncall/include -I$(SRC_DIR)/core/exo/include \
+	  -I$(SRC_DIR)/core/exo/include \
 	  -I$(SRC_DIR)/arch/amd64/boot/exord/efi -I$(SRC_DIR)/core/blk \
 	  tests/core/xtok/give_test.c tests/core/xtok/host_stubs.c \
-	  $(SRC_DIR)/arch/amd64/kernel/xeret/mem/owner.c $(SRC_DIR)/arch/amd64/kernel/xeret/mem/token_ledger.c \
+	  $(SRC_DIR)/core/exo/mem/owner.c $(SRC_DIR)/core/exo/mem/token_ledger.c \
 	  $(SRC_DIR)/core/blk/blk.c -o $@
 
 $(HOST_BIN)/boot_init_test: $(HOST_BIN) tests/core/xtok/boot_init_test.c \
-    $(SRC_DIR)/arch/amd64/kernel/xeret/mem/owner.c $(SRC_DIR)/arch/amd64/kernel/xeret/mem/token_ledger.c \
+    $(SRC_DIR)/core/exo/mem/owner.c $(SRC_DIR)/core/exo/mem/token_ledger.c \
     tests/core/xtok/host_stubs.c $(SRC_DIR)/core/blk/blk.c
-	$(HOST_CC) -Itests/core/xtok/stubs -Itests/core/xtok -I$(SRC_DIR)/kerncall/include -I$(SRC_DIR)/arch/amd64/kernel/xeret/mem \
+	$(HOST_CC) -Itests/core/xtok/stubs -Itests/core/xtok -I$(SRC_DIR)/kerncall/include -I$(SRC_DIR)/core/exo/include \
 	  -I$(SRC_DIR)/arch/amd64/boot/exord/efi -I$(SRC_DIR)/core/blk \
-	  -I$(SRC_DIR)/arch/amd64/kernel/xeret/mem \
+	  -I$(SRC_DIR)/core/exo/include \
 	  tests/core/xtok/boot_init_test.c tests/core/xtok/host_stubs.c \
-	  $(SRC_DIR)/arch/amd64/kernel/xeret/mem/owner.c $(SRC_DIR)/arch/amd64/kernel/xeret/mem/token_ledger.c \
+	  $(SRC_DIR)/core/exo/mem/owner.c $(SRC_DIR)/core/exo/mem/token_ledger.c \
 	  $(SRC_DIR)/core/blk/blk.c -o $@
 
-$(HOST_BIN)/derive_call_test: $(HOST_BIN) tests/core/xtok/derive_call_test.c $(SRC_DIR)/arch/amd64/kernel/xeret/mem/derive_call.c \
-    $(SRC_DIR)/arch/amd64/kernel/xeret/mem/owner.c $(SRC_DIR)/arch/amd64/kernel/xeret/mem/token_ledger.c tests/core/xtok/host_stubs.c $(SRC_DIR)/core/blk/blk.c
-	$(HOST_CC) -Itests/core/xtok/stubs -Itests/core/xtok -I$(SRC_DIR)/kerncall/include -I$(SRC_DIR)/arch/amd64/kernel/xeret/mem \
-	  -I$(SRC_DIR)/arch/amd64/boot/exord/efi -I$(SRC_DIR)/core/blk -I$(SRC_DIR)/arch/amd64/kernel/xeret/mem \
+$(HOST_BIN)/derive_call_test: $(HOST_BIN) tests/core/xtok/derive_call_test.c $(SRC_DIR)/core/exo/mem/derive_call.c \
+    $(SRC_DIR)/core/exo/mem/owner.c $(SRC_DIR)/core/exo/mem/token_ledger.c tests/core/xtok/host_stubs.c $(SRC_DIR)/core/blk/blk.c
+	$(HOST_CC) -Itests/core/xtok/stubs -Itests/core/xtok -I$(SRC_DIR)/kerncall/include -I$(SRC_DIR)/core/exo/include \
+	  -I$(SRC_DIR)/arch/amd64/boot/exord/efi -I$(SRC_DIR)/core/blk -I$(SRC_DIR)/core/exo/include \
 	  tests/core/xtok/derive_call_test.c tests/core/xtok/host_stubs.c \
-	  $(SRC_DIR)/arch/amd64/kernel/xeret/mem/derive_call.c $(SRC_DIR)/arch/amd64/kernel/xeret/mem/owner.c $(SRC_DIR)/arch/amd64/kernel/xeret/mem/token_ledger.c $(SRC_DIR)/core/blk/blk.c -o $@
+	  $(SRC_DIR)/core/exo/mem/derive_call.c $(SRC_DIR)/core/exo/mem/owner.c $(SRC_DIR)/core/exo/mem/token_ledger.c $(SRC_DIR)/core/blk/blk.c -o $@
 
-$(HOST_BIN)/delegate_test: $(HOST_BIN) tests/core/xtok/delegate_test.c $(SRC_DIR)/arch/amd64/kernel/xeret/mem/derive_call.c \
-    $(SRC_DIR)/arch/amd64/kernel/xeret/mem/owner.c $(SRC_DIR)/arch/amd64/kernel/xeret/mem/token_ledger.c tests/core/xtok/host_stubs.c $(SRC_DIR)/core/blk/blk.c
-	$(HOST_CC) -Itests/core/xtok/stubs -Itests/core/xtok -I$(SRC_DIR)/kerncall/include -I$(SRC_DIR)/arch/amd64/kernel/xeret/mem \
-	  -I$(SRC_DIR)/arch/amd64/boot/exord/efi -I$(SRC_DIR)/core/blk -I$(SRC_DIR)/arch/amd64/kernel/xeret/mem \
+$(HOST_BIN)/delegate_test: $(HOST_BIN) tests/core/xtok/delegate_test.c $(SRC_DIR)/core/exo/mem/derive_call.c \
+    $(SRC_DIR)/core/exo/mem/owner.c $(SRC_DIR)/core/exo/mem/token_ledger.c tests/core/xtok/host_stubs.c $(SRC_DIR)/core/blk/blk.c
+	$(HOST_CC) -Itests/core/xtok/stubs -Itests/core/xtok -I$(SRC_DIR)/kerncall/include -I$(SRC_DIR)/core/exo/include \
+	  -I$(SRC_DIR)/arch/amd64/boot/exord/efi -I$(SRC_DIR)/core/blk -I$(SRC_DIR)/core/exo/include \
 	  tests/core/xtok/delegate_test.c tests/core/xtok/host_stubs.c \
-	  $(SRC_DIR)/arch/amd64/kernel/xeret/mem/derive_call.c $(SRC_DIR)/arch/amd64/kernel/xeret/mem/owner.c $(SRC_DIR)/arch/amd64/kernel/xeret/mem/token_ledger.c $(SRC_DIR)/core/blk/blk.c -o $@
+	  $(SRC_DIR)/core/exo/mem/derive_call.c $(SRC_DIR)/core/exo/mem/owner.c $(SRC_DIR)/core/exo/mem/token_ledger.c $(SRC_DIR)/core/blk/blk.c -o $@
 
-$(HOST_BIN)/endpoint_test: $(HOST_BIN) tests/core/xtok/endpoint_test.c $(SRC_DIR)/arch/amd64/kernel/xeret/mem/endpoint.c $(SRC_DIR)/arch/amd64/kernel/xeret/mem/derive_call.c \
-    $(SRC_DIR)/arch/amd64/kernel/xeret/mem/owner.c $(SRC_DIR)/arch/amd64/kernel/xeret/mem/token_ledger.c tests/core/xtok/host_stubs.c $(SRC_DIR)/core/blk/blk.c
-	$(HOST_CC) -Itests/core/xtok/stubs -Itests/core/xtok -I$(SRC_DIR)/kerncall/include -I$(SRC_DIR)/arch/amd64/kernel/xeret/mem \
-	  -I$(SRC_DIR)/arch/amd64/boot/exord/efi -I$(SRC_DIR)/core/blk -I$(SRC_DIR)/arch/amd64/kernel/xeret/mem \
+$(HOST_BIN)/endpoint_test: $(HOST_BIN) tests/core/xtok/endpoint_test.c $(SRC_DIR)/core/exo/mem/endpoint.c $(SRC_DIR)/core/exo/mem/derive_call.c \
+    $(SRC_DIR)/core/exo/mem/owner.c $(SRC_DIR)/core/exo/mem/token_ledger.c tests/core/xtok/host_stubs.c $(SRC_DIR)/core/blk/blk.c
+	$(HOST_CC) -Itests/core/xtok/stubs -Itests/core/xtok -I$(SRC_DIR)/kerncall/include -I$(SRC_DIR)/core/exo/include \
+	  -I$(SRC_DIR)/arch/amd64/boot/exord/efi -I$(SRC_DIR)/core/blk -I$(SRC_DIR)/core/exo/include \
 	  tests/core/xtok/endpoint_test.c tests/core/xtok/host_stubs.c \
-	  $(SRC_DIR)/arch/amd64/kernel/xeret/mem/endpoint.c $(SRC_DIR)/arch/amd64/kernel/xeret/mem/derive_call.c $(SRC_DIR)/arch/amd64/kernel/xeret/mem/owner.c $(SRC_DIR)/arch/amd64/kernel/xeret/mem/token_ledger.c $(SRC_DIR)/core/blk/blk.c -o $@
+	  $(SRC_DIR)/core/exo/mem/endpoint.c $(SRC_DIR)/core/exo/mem/derive_call.c $(SRC_DIR)/core/exo/mem/owner.c $(SRC_DIR)/core/exo/mem/token_ledger.c $(SRC_DIR)/core/blk/blk.c -o $@
 
-$(HOST_BIN)/exokernel_system_test: $(HOST_BIN) tests/arch/amd64/exokernel_system_test.c $(SRC_DIR)/arch/amd64/kernel/xeret/mem/token_ledger.c $(SRC_DIR)/arch/amd64/kernel/xeret/mem/owner.c $(SRC_DIR)/arch/amd64/kernel/xeret/mem/endpoint.c $(SRC_DIR)/arch/amd64/kernel/xeret/mem/derive_call.c $(SRC_DIR)/arch/amd64/kernel/xeret/xring.c $(SRC_DIR)/arch/amd64/kernel/xeret/xring_table.c $(SRC_DIR)/core/xqueue/xqueue.c $(SRC_DIR)/core/blk/blk.c tests/core/xtok/host_stubs.c
-	$(HOST_CC) -Itests/core/xtok/stubs -Itests/core/xtok -Itests/arch/amd64 -I$(SRC_DIR)/kerncall/include -I$(SRC_DIR)/arch/amd64/kernel/xeret/mem \
+$(HOST_BIN)/exokernel_system_test: $(HOST_BIN) tests/arch/amd64/exokernel_system_test.c $(SRC_DIR)/core/exo/mem/token_ledger.c $(SRC_DIR)/core/exo/mem/owner.c $(SRC_DIR)/core/exo/mem/endpoint.c $(SRC_DIR)/core/exo/mem/derive_call.c $(SRC_DIR)/core/exo/ring/xring.c $(SRC_DIR)/core/exo/ring/xring_table.c $(SRC_DIR)/core/xqueue/xqueue.c $(SRC_DIR)/core/blk/blk.c tests/core/xtok/host_stubs.c
+	$(HOST_CC) -Itests/core/xtok/stubs -Itests/core/xtok -Itests/arch/amd64 -I$(SRC_DIR)/kerncall/include -I$(SRC_DIR)/core/exo/include \
 	  -I$(SRC_DIR)/arch/amd64/boot/exord/efi -I$(SRC_DIR)/core/blk -I$(SRC_DIR)/core/xqueue \
-	  -I$(SRC_DIR)/arch/amd64/kernel/xeret -I$(SRC_DIR)/arch/amd64/kernel/xeret/mem \
+	  -I$(SRC_DIR)/arch/amd64/kernel/xeret -I$(SRC_DIR)/core/exo/include \
 	  tests/arch/amd64/exokernel_system_test.c tests/core/xtok/host_stubs.c \
-	  $(SRC_DIR)/arch/amd64/kernel/xeret/mem/token_ledger.c $(SRC_DIR)/arch/amd64/kernel/xeret/mem/owner.c \
-	  $(SRC_DIR)/arch/amd64/kernel/xeret/mem/endpoint.c $(SRC_DIR)/arch/amd64/kernel/xeret/mem/derive_call.c \
-	  $(SRC_DIR)/arch/amd64/kernel/xeret/xring.c $(SRC_DIR)/arch/amd64/kernel/xeret/xring_table.c \
+	  $(SRC_DIR)/core/exo/mem/token_ledger.c $(SRC_DIR)/core/exo/mem/owner.c \
+	  $(SRC_DIR)/core/exo/mem/endpoint.c $(SRC_DIR)/core/exo/mem/derive_call.c \
+	  $(SRC_DIR)/core/exo/ring/xring.c $(SRC_DIR)/core/exo/ring/xring_table.c \
 	  $(SRC_DIR)/core/xqueue/xqueue.c $(SRC_DIR)/core/blk/blk.c -o $@
 
-$(HOST_BIN)/exo_sequence_test: $(HOST_BIN) tests/arch/amd64/exo_sequence_test.c tests/arch/amd64/exo_invariants.c $(SRC_DIR)/arch/amd64/kernel/xeret/mem/endpoint.c $(SRC_DIR)/arch/amd64/kernel/xeret/mem/derive_call.c $(SRC_DIR)/arch/amd64/kernel/xeret/mem/owner.c $(SRC_DIR)/arch/amd64/kernel/xeret/mem/token_ledger.c tests/core/xtok/host_stubs.c $(SRC_DIR)/core/blk/blk.c
-	$(HOST_CC) -Itests/core/xtok/stubs -Itests/core/xtok -I$(SRC_DIR)/kerncall/include -I$(SRC_DIR)/arch/amd64/kernel/xeret/mem -I$(SRC_DIR)/arch/amd64/boot/exord/efi -I$(SRC_DIR)/core/blk -I$(SRC_DIR)/arch/amd64/kernel/xeret/mem -Itests/arch/amd64 tests/arch/amd64/exo_sequence_test.c tests/arch/amd64/exo_invariants.c tests/core/xtok/host_stubs.c $(SRC_DIR)/arch/amd64/kernel/xeret/mem/endpoint.c $(SRC_DIR)/arch/amd64/kernel/xeret/mem/derive_call.c $(SRC_DIR)/arch/amd64/kernel/xeret/mem/owner.c $(SRC_DIR)/arch/amd64/kernel/xeret/mem/token_ledger.c $(SRC_DIR)/core/blk/blk.c -o $@
+$(HOST_BIN)/exo_sequence_test: $(HOST_BIN) tests/arch/amd64/exo_sequence_test.c tests/arch/amd64/exo_invariants.c $(SRC_DIR)/core/exo/mem/endpoint.c $(SRC_DIR)/core/exo/mem/derive_call.c $(SRC_DIR)/core/exo/mem/owner.c $(SRC_DIR)/core/exo/mem/token_ledger.c tests/core/xtok/host_stubs.c $(SRC_DIR)/core/blk/blk.c
+	$(HOST_CC) -Itests/core/xtok/stubs -Itests/core/xtok -I$(SRC_DIR)/kerncall/include -I$(SRC_DIR)/core/exo/include -I$(SRC_DIR)/arch/amd64/boot/exord/efi -I$(SRC_DIR)/core/blk -I$(SRC_DIR)/core/exo/include -Itests/arch/amd64 tests/arch/amd64/exo_sequence_test.c tests/arch/amd64/exo_invariants.c tests/core/xtok/host_stubs.c $(SRC_DIR)/core/exo/mem/endpoint.c $(SRC_DIR)/core/exo/mem/derive_call.c $(SRC_DIR)/core/exo/mem/owner.c $(SRC_DIR)/core/exo/mem/token_ledger.c $(SRC_DIR)/core/blk/blk.c -o $@
 
 exo-check: $(HOST_BIN)/exo_sequence_test $(HOST_BIN)/exokernel_system_test
 	$(HOST_BIN)/exo_sequence_test
 	sh tests/arch/amd64/kernel_policy_check.sh
 	$(HOST_BIN)/exokernel_system_test --strict
 
-$(HOST_BIN)/revoke_test: $(HOST_BIN) tests/arch/amd64/revoke_test.c $(SRC_DIR)/arch/amd64/kernel/xeret/mem/endpoint.c $(SRC_DIR)/arch/amd64/kernel/xeret/mem/derive_call.c \
-    $(SRC_DIR)/arch/amd64/kernel/xeret/mem/owner.c $(SRC_DIR)/arch/amd64/kernel/xeret/mem/token_ledger.c tests/core/xtok/host_stubs.c $(SRC_DIR)/core/blk/blk.c
-	$(HOST_CC) -Itests/core/xtok/stubs -Itests/core/xtok -I$(SRC_DIR)/kerncall/include -I$(SRC_DIR)/arch/amd64/kernel/xeret/mem \
-	  -I$(SRC_DIR)/arch/amd64/boot/exord/efi -I$(SRC_DIR)/core/blk -I$(SRC_DIR)/arch/amd64/kernel/xeret/mem \
+$(HOST_BIN)/revoke_test: $(HOST_BIN) tests/arch/amd64/revoke_test.c $(SRC_DIR)/core/exo/mem/endpoint.c $(SRC_DIR)/core/exo/mem/derive_call.c \
+    $(SRC_DIR)/core/exo/mem/owner.c $(SRC_DIR)/core/exo/mem/token_ledger.c tests/core/xtok/host_stubs.c $(SRC_DIR)/core/blk/blk.c
+	$(HOST_CC) -Itests/core/xtok/stubs -Itests/core/xtok -I$(SRC_DIR)/kerncall/include -I$(SRC_DIR)/core/exo/include \
+	  -I$(SRC_DIR)/arch/amd64/boot/exord/efi -I$(SRC_DIR)/core/blk -I$(SRC_DIR)/core/exo/include \
 	  tests/arch/amd64/revoke_test.c tests/core/xtok/host_stubs.c \
-	  $(SRC_DIR)/arch/amd64/kernel/xeret/mem/endpoint.c $(SRC_DIR)/arch/amd64/kernel/xeret/mem/derive_call.c $(SRC_DIR)/arch/amd64/kernel/xeret/mem/owner.c $(SRC_DIR)/arch/amd64/kernel/xeret/mem/token_ledger.c $(SRC_DIR)/core/blk/blk.c -o $@
+	  $(SRC_DIR)/core/exo/mem/endpoint.c $(SRC_DIR)/core/exo/mem/derive_call.c $(SRC_DIR)/core/exo/mem/owner.c $(SRC_DIR)/core/exo/mem/token_ledger.c $(SRC_DIR)/core/blk/blk.c -o $@
 
-$(HOST_BIN)/budget_test: $(HOST_BIN) tests/arch/amd64/budget_test.c $(SRC_DIR)/arch/amd64/kernel/xeret/mem/budget.h $(SRC_DIR)/arch/amd64/kernel/xeret/mem/endpoint.c \
-    $(SRC_DIR)/arch/amd64/kernel/xeret/mem/derive_call.c $(SRC_DIR)/arch/amd64/kernel/xeret/mem/owner.c $(SRC_DIR)/arch/amd64/kernel/xeret/mem/token_ledger.c tests/core/xtok/host_stubs.c $(SRC_DIR)/core/blk/blk.c
-	$(HOST_CC) -Itests/core/xtok/stubs -Itests/core/xtok -I$(SRC_DIR)/kerncall/include -I$(SRC_DIR)/arch/amd64/kernel/xeret/mem \
-	  -I$(SRC_DIR)/arch/amd64/boot/exord/efi -I$(SRC_DIR)/core/blk -I$(SRC_DIR)/arch/amd64/kernel/xeret/mem \
+$(HOST_BIN)/budget_test: $(HOST_BIN) tests/arch/amd64/budget_test.c $(SRC_DIR)/arch/amd64/kernel/xeret/mem/budget.h $(SRC_DIR)/core/exo/mem/endpoint.c \
+    $(SRC_DIR)/core/exo/mem/derive_call.c $(SRC_DIR)/core/exo/mem/owner.c $(SRC_DIR)/core/exo/mem/token_ledger.c tests/core/xtok/host_stubs.c $(SRC_DIR)/core/blk/blk.c
+	$(HOST_CC) -Itests/core/xtok/stubs -Itests/core/xtok -I$(SRC_DIR)/kerncall/include -I$(SRC_DIR)/core/exo/include \
+	  -I$(SRC_DIR)/arch/amd64/boot/exord/efi -I$(SRC_DIR)/core/blk -I$(SRC_DIR)/core/exo/include \
 	  tests/arch/amd64/budget_test.c tests/core/xtok/host_stubs.c \
-	  $(SRC_DIR)/arch/amd64/kernel/xeret/mem/endpoint.c $(SRC_DIR)/arch/amd64/kernel/xeret/mem/derive_call.c $(SRC_DIR)/arch/amd64/kernel/xeret/mem/owner.c $(SRC_DIR)/arch/amd64/kernel/xeret/mem/token_ledger.c $(SRC_DIR)/core/blk/blk.c -o $@
+	  $(SRC_DIR)/core/exo/mem/endpoint.c $(SRC_DIR)/core/exo/mem/derive_call.c $(SRC_DIR)/core/exo/mem/owner.c $(SRC_DIR)/core/exo/mem/token_ledger.c $(SRC_DIR)/core/blk/blk.c -o $@
 
-$(HOST_BIN)/rd0_memory_test: $(HOST_BIN) tests/arch/amd64/rd0_memory_test.c $(SRC_DIR)/arch/amd64/kernel/xeret/mem/endpoint.c \
-    $(SRC_DIR)/arch/amd64/kernel/xeret/mem/derive_call.c $(SRC_DIR)/arch/amd64/kernel/xeret/mem/owner.c $(SRC_DIR)/arch/amd64/kernel/xeret/mem/token_ledger.c tests/core/xtok/host_stubs.c $(SRC_DIR)/core/blk/blk.c
-	$(HOST_CC) -Itests/core/xtok/stubs -Itests/core/xtok -I$(SRC_DIR)/kerncall/include -I$(SRC_DIR)/arch/amd64/kernel/xeret/mem \
-	  -I$(SRC_DIR)/arch/amd64/boot/exord/efi -I$(SRC_DIR)/core/blk -I$(SRC_DIR)/arch/amd64/kernel/xeret/mem \
+$(HOST_BIN)/rd0_memory_test: $(HOST_BIN) tests/arch/amd64/rd0_memory_test.c $(SRC_DIR)/core/exo/mem/endpoint.c \
+    $(SRC_DIR)/core/exo/mem/derive_call.c $(SRC_DIR)/core/exo/mem/owner.c $(SRC_DIR)/core/exo/mem/token_ledger.c tests/core/xtok/host_stubs.c $(SRC_DIR)/core/blk/blk.c
+	$(HOST_CC) -Itests/core/xtok/stubs -Itests/core/xtok -I$(SRC_DIR)/kerncall/include -I$(SRC_DIR)/core/exo/include \
+	  -I$(SRC_DIR)/arch/amd64/boot/exord/efi -I$(SRC_DIR)/core/blk -I$(SRC_DIR)/core/exo/include \
 	  tests/arch/amd64/rd0_memory_test.c tests/core/xtok/host_stubs.c \
-	  $(SRC_DIR)/arch/amd64/kernel/xeret/mem/endpoint.c $(SRC_DIR)/arch/amd64/kernel/xeret/mem/derive_call.c $(SRC_DIR)/arch/amd64/kernel/xeret/mem/owner.c $(SRC_DIR)/arch/amd64/kernel/xeret/mem/token_ledger.c $(SRC_DIR)/core/blk/blk.c -o $@
+	  $(SRC_DIR)/core/exo/mem/endpoint.c $(SRC_DIR)/core/exo/mem/derive_call.c $(SRC_DIR)/core/exo/mem/owner.c $(SRC_DIR)/core/exo/mem/token_ledger.c $(SRC_DIR)/core/blk/blk.c -o $@
 
-$(HOST_BIN)/exo_full_test: $(HOST_BIN) tests/arch/amd64/exo_full_test.c tests/arch/amd64/exo_invariants.c $(SRC_DIR)/arch/amd64/kernel/xeret/mem/token_ledger.c $(SRC_DIR)/arch/amd64/kernel/xeret/mem/owner.c $(SRC_DIR)/arch/amd64/kernel/xeret/mem/endpoint.c $(SRC_DIR)/arch/amd64/kernel/xeret/mem/derive_call.c $(SRC_DIR)/core/xqueue/xqueue.c $(SRC_DIR)/core/blk/blk.c tests/core/xtok/host_stubs.c
-	$(HOST_CC) -Itests/core/xtok/stubs -Itests/core/xtok -Itests/arch/amd64 -I$(SRC_DIR)/kerncall/include -I$(SRC_DIR)/arch/amd64/kernel/xeret/mem \
-	  -I$(SRC_DIR)/arch/amd64/boot/exord/efi -I$(SRC_DIR)/core/blk -I$(SRC_DIR)/core/xqueue -I$(SRC_DIR)/arch/amd64/kernel/xeret -I$(SRC_DIR)/arch/amd64/kernel/xeret/mem \
+$(HOST_BIN)/exo_full_test: $(HOST_BIN) tests/arch/amd64/exo_full_test.c tests/arch/amd64/exo_invariants.c $(SRC_DIR)/core/exo/mem/token_ledger.c $(SRC_DIR)/core/exo/mem/owner.c $(SRC_DIR)/core/exo/mem/endpoint.c $(SRC_DIR)/core/exo/mem/derive_call.c $(SRC_DIR)/core/xqueue/xqueue.c $(SRC_DIR)/core/blk/blk.c tests/core/xtok/host_stubs.c
+	$(HOST_CC) -Itests/core/xtok/stubs -Itests/core/xtok -Itests/arch/amd64 -I$(SRC_DIR)/kerncall/include -I$(SRC_DIR)/core/exo/include \
+	  -I$(SRC_DIR)/arch/amd64/boot/exord/efi -I$(SRC_DIR)/core/blk -I$(SRC_DIR)/core/xqueue -I$(SRC_DIR)/arch/amd64/kernel/xeret -I$(SRC_DIR)/core/exo/include \
 	  tests/arch/amd64/exo_full_test.c tests/arch/amd64/exo_invariants.c tests/core/xtok/host_stubs.c \
-	  $(SRC_DIR)/arch/amd64/kernel/xeret/mem/token_ledger.c $(SRC_DIR)/arch/amd64/kernel/xeret/mem/owner.c $(SRC_DIR)/arch/amd64/kernel/xeret/mem/endpoint.c $(SRC_DIR)/arch/amd64/kernel/xeret/mem/derive_call.c $(SRC_DIR)/core/xqueue/xqueue.c $(SRC_DIR)/core/blk/blk.c -o $@
+	  $(SRC_DIR)/core/exo/mem/token_ledger.c $(SRC_DIR)/core/exo/mem/owner.c $(SRC_DIR)/core/exo/mem/endpoint.c $(SRC_DIR)/core/exo/mem/derive_call.c $(SRC_DIR)/core/xqueue/xqueue.c $(SRC_DIR)/core/blk/blk.c -o $@
 
 .PHONY: efi clean disk qemu host-tests
 

@@ -1,3 +1,4 @@
+#include "kmemory.h"
 /******************************************************************************
  * XASMOS - Resource syscalls: alloc / map / unmap / free / info, and reaping
  * Path: source|arch|amd64|kernel|xeret|sys.c
@@ -12,7 +13,7 @@
  * while the kernel runs one CPU with interrupts off; under SMP they must move
  * inside the ledger lock.
  ******************************************************************************/
-#include "mem/endpoint.h"
+#include <endpoint.h>
 #include "xring_table.h"
 #include "xsys.h"
 #include "dev.h"
@@ -25,9 +26,9 @@
 /* Copies a NUL-terminated name from the program's memory. Every byte is read
  * only through the program's own page tables: the page must be present, 4 KiB,
  * and user-accessible (XPT_USER). Returns the length, or -1 on any refusal. */
-#include "mem/owner.h"
-#include "mem/derive_call.h"
-#include "mem/budget.h"
+#include <owner.h>
+#include <derive_call.h>
+#include <budget.h>
 #define XOWNER_TABLE (XOWNER_FIRST_INSTANCE + XOWNER_MAX)
 
 
@@ -75,9 +76,12 @@ static void sys_info(XAspace *as, ExcFrame *f) {
     xtok_owner_usage(as->owner_id, &used_frames, &used_tokens);
 
     switch (f->rdi) {
-    case XINFO_FRAMES_USED:  f->rax = used_frames;  break;
-    case XINFO_TOKENS_USED:  f->rax = used_tokens;  break;
-    default:                 ret(f, XERR_INVAL);    break;
+    case XINFO_FRAMES_USED:  f->rax = used_frames;            break;
+    case XINFO_FRAMES_FREE:  f->rax = phys_free_count();      break;
+    case XINFO_TOKENS_USED:  f->rax = used_tokens;            break;
+    case XINFO_OWNER_ID:     f->rax = as->owner_id;           break;
+    case XINFO_FRAMES_TOTAL: f->rax = phys_total_count();     break;
+    default:                 ret(f, XERR_INVAL);              break;
     }
 }
 

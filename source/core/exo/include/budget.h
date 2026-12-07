@@ -1,6 +1,6 @@
 /******************************************************************************
  * XASMOS - memory budgets (interface)
- * Path: source/arch/amd64/kernel/xeret/mem/budget.h
+ * Path: source/core/exo/mem/budget.h
  *
  * A budget is a capability over frames. It holds a balance. A RAM token is
  * paid from a budget and is its child; releasing it refunds that budget.

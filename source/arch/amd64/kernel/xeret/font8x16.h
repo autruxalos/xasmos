@@ -4,7 +4,7 @@
 #ifndef XASMOS_FONT8X16_H
 #define XASMOS_FONT8X16_H
 
-#include "efi_types.h"
+#include "xtypes.h"
 
 #define FONT_FIRST_CHAR 32
 #define FONT_LAST_CHAR 126

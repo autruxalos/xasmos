@@ -5,7 +5,8 @@
 #ifndef XASMOS_CAPABILITY_H
 #define XASMOS_CAPABILITY_H
 
-#include "efi_types.h"
+#include "xtypes.h"
+#include "xabi.h"
 
 #define XTOK_KIND_NONE   0u
 #define XTOK_KIND_RAM    1u
@@ -16,15 +17,6 @@
 #define XTOK_KIND_BUDGET   6u   /* memory budget: n_frames is the balance (mem/budget.h) */
 #define XTOK_KIND_MEM      7u   /* fixed frames (e.g. rd0): never returned to the allocator, never released */
 
-#define XTOK_RIGHT_READ    (1u << 0)
-#define XTOK_RIGHT_WRITE   (1u << 1)
-#define XTOK_RIGHT_EXECUTE (1u << 2)
-#define XTOK_RIGHT_MAP     (1u << 3)
-#define XTOK_RIGHT_DMA     (1u << 4)
-#define XTOK_RIGHT_RELEASE (1u << 5)
-#define XTOK_RIGHT_GIVE    (1u << 6)   /* may transfer the token to another owner */
-#define XTOK_RIGHT_RECV (1u << 7)   /* endpoint: accept offers */
-#define XTOK_RIGHT_SEND (1u << 8)   /* endpoint: offer to it */
 
 #define XTOK_RIGHTS_RAM_DEFAULT \
     (XTOK_RIGHT_READ | XTOK_RIGHT_WRITE | XTOK_RIGHT_MAP | \

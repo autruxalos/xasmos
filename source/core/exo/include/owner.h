@@ -1,6 +1,6 @@
 /******************************************************************************
  * XASMOS - per-instance owners (interface)
- * Path: source/arch/amd64/kernel/xeret/mem/owner.h
+ * Path: source/core/exo/mem/owner.h
  *
  * One owner per program execution, assigned by the kernel. The owner is the
  * accounting and teardown handle for the tokens that execution holds. It names

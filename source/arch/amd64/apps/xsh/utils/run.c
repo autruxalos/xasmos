@@ -12,9 +12,9 @@
 #include <xload.h>
 #include <xproc.h>
 #include <capability.h>
-#include "mem/owner.h"
-#include "mem/budget.h"
-#include "mem/endpoint.h"
+#include <owner.h>
+#include <budget.h>
+#include <endpoint.h>
 
 #define RUN_SLICE_MS     10u
 #define RUN_MAX_SLICES   500u

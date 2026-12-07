@@ -13,7 +13,7 @@
 #ifndef XASMOS_PAGING_H
 #define XASMOS_PAGING_H
 
-#include "efi_types.h"
+#include "xtypes.h"
 #include "capability.h"
 
 #define XPT_PRESENT   (1ULL << 0)

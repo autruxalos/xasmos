@@ -1,3 +1,4 @@
+#include "paging.h"
 #include "e1000.h"
 #include "pci.h"
 #include "kmemory.h"
@@ -36,7 +37,11 @@ int e1000_init(E1000Info *out) {
     }
     if (!d) return -1;
     (void)pci_enable(d);
-    g_nic.mmio = (volatile uint8_t *)(UINTN)d->bar[0];
+    {
+        UINT64 va = 0;
+        if (xpt_map_uncached(d->bar[0], 0x20000u, &va) != 0) return -1;
+        g_nic.mmio = (volatile uint8_t *)(UINTN)va;
+    }
     g_nic.info.vendor = d->vendor;
     g_nic.info.device = d->device;
     g_nic.info.mmio_phys = d->bar[0];

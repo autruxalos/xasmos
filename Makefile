@@ -1,21 +1,15 @@
-ARCH ?= amd64
-BOOT ?= uefi
-ARCH_MK := make/$(ARCH)/$(BOOT).mk
-ifeq ($(wildcard $(ARCH_MK)),)
-$(error No fragment $(ARCH_MK))
-endif
-include $(ARCH_MK)
+# Makefile raíz: despachador. Cada objetivo delega en el Makefile de su arquitectura.
+ARCH_MK ?= make/amd64/uefi.mk
+BIOS_MK ?= make/amd64/bios.mk
 
-.PHONY: help
-help:
-	@echo "ARCH=$(ARCH) BOOT=$(BOOT) -> $(ARCH_MK)"
-	@ls -1 make/*/*.mk
+.DEFAULT_GOAL := efi
+.PHONY: efi qemu host-tests exo-check bios bios-run clean
 
-efi:
-	@make ARCH=$(ARCH) BOOT=uefi all
-	@mkdir -p build && echo uefi > build/.bootmode
+efi qemu host-tests exo-check disks clean:
+	$(MAKE) -f $(ARCH_MK) $@
+
 bios:
-	@make ARCH=$(ARCH) BOOT=bios all
-	@mkdir -p build && echo bios > build/.bootmode
-qemu:
-	@make ARCH=$(ARCH) BOOT=$$(cat build/.bootmode 2>/dev/null || echo uefi) qemu-run
+	$(MAKE) -f $(BIOS_MK) all
+
+bios-run:
+	$(MAKE) -f $(BIOS_MK) bios-run

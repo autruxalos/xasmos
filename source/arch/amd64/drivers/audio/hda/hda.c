@@ -1,3 +1,4 @@
+#include "paging.h"
 #include "hda.h"
 #include "pci.h"
 #include "kmemory.h"
@@ -15,7 +16,11 @@ int hda_init(HdaInfo *out) {
     const PciDev *d = pci_find(0x04u, 0x03u, 0xFFu, 0);
     if (!d || d->bar[0] == 0ULL) return -1;
     (void)pci_enable(d);
-    g_hda.mmio = (volatile uint8_t *)(UINTN)d->bar[0];
+    {
+        UINT64 va = 0;
+        if (xpt_map_uncached(d->bar[0], 0x4000u, &va) != 0) return -1;
+        g_hda.mmio = (volatile uint8_t *)(UINTN)va;
+    }
     g_hda.info.vendor = d->vendor;
     g_hda.info.device = d->device;
     g_hda.info.mmio_phys = d->bar[0];

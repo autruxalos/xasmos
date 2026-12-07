@@ -21,9 +21,9 @@
 #include "xload.h"
 #include "xproc.h"
 #include "paging.h"
-#include "mem/owner.h"
-#include "mem/budget.h"
-#include "mem/endpoint.h"
+#include <owner.h>
+#include <budget.h>
+#include <endpoint.h>
 #include "dev.h"
 #include "ramdisk.h"
 #include "storage.h"
@@ -35,7 +35,7 @@
 #include "kmemory.h"
 #include "pci.h"
 #include "xring_table.h"
-#include "mem/owner.h"
+#include <owner.h>
 #include "xring.h"
 #include "irqvec.h"
 #include "lapic.h"

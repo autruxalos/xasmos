@@ -1,6 +1,6 @@
 /******************************************************************************
  * XASMOS - table of program rings
- * Path: source/arch/amd64/kernel/xeret/xring_table.c
+ * Path: source/core/exo/xring_table.c
  *
  * Creation: id, owner cap, ring memory from a RAM token, retention (hold),
  * then the KRing. Release (xrt_reap, ring 0, no locks): only when closing and
@@ -9,7 +9,7 @@
  * only after the token is gone.
  ******************************************************************************/
 #include "xring_table.h"
-#include "mem/budget.h"
+#include <budget.h>
 
 /* Revokes every mapping of a token in every address space (paging.c). */
 int xas_revoke_token(XToken tok);

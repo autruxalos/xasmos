@@ -43,7 +43,7 @@ int exord_bios_build_handoff(uint32_t mb_magic,
         off += step;
     }
 
-    out_handoff->magic = XERET_HANDOFF_MAGIC;
+    out_handoff->magic = XBOOT_MAGIC;
     out_handoff->fb.base = params->fb_addr;
     out_handoff->fb.width = params->fb_width;
     out_handoff->fb.height = params->fb_height;
@@ -54,7 +54,7 @@ int exord_bios_build_handoff(uint32_t mb_magic,
     out_handoff->mmap_size = count * desc_sz;
     out_handoff->mmap_desc_size = desc_sz;
     out_handoff->mmap_desc_version = 1u;
-    out_handoff->_pad = 0u;
+    out_handoff->origin = XBOOT_ORIGIN_BIOS;
     out_handoff->phys_end = max_phys;
     out_handoff->image_base = params->image_base;
     out_handoff->image_size = params->image_size;

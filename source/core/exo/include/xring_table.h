@@ -1,6 +1,6 @@
 /******************************************************************************
  * XASMOS - table of program rings (interface)
- * Path: source/arch/amd64/kernel/xeret/xring_table.h
+ * Path: source/core/exo/xring_table.h
  *
  * The one source of truth for which rings exist. Ids are 1..31 (0 is the boot
  * ring). A ring is held by the table from creation until it is released; an

@@ -1,6 +1,6 @@
 /******************************************************************************
  * XASMOS - the call behind XSYS_DERIVE
- * Path: source/arch/amd64/kernel/xeret/mem/derive_call.c
+ * Path: source/core/exo/mem/derive_call.c
  *
  * The rules live in xtok_derive_blocks, under the ledger lock. This file only
  * fixes the shape of the answer: a token on success, and one refusal otherwise.

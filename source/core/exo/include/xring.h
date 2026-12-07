@@ -1,6 +1,6 @@
 /******************************************************************************
  * XASMOS - kernel side of a submission ring (interface)
- * Path: source/arch/amd64/kernel/xeret/xring.h
+ * Path: source/core/exo/xring.h
  *
  * inflight counts the entries the device holds. Pins are per slot and sized
  * for the largest program ring (256 entries), a fixed static cost per ring.

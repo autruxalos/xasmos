@@ -1,6 +1,6 @@
 /******************************************************************************
  * XASMOS - kernel side of a submission ring (validation, dispatch, completion)
- * Path: source/arch/amd64/kernel/xeret/xring.c
+ * Path: source/core/exo/xring.c
  *
  * Completion order, fixed on purpose:
  *   1. the CQE is posted (xq_complete); if the ring is full, nothing else moves

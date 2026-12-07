@@ -1,6 +1,6 @@
 /******************************************************************************
  * XASMOS - endpoints (mechanism)
- * Path: source/arch/amd64/kernel/xeret/mem/endpoint.c
+ * Path: source/core/exo/mem/endpoint.c
  *
  * The endpoint table is the only state here. Each endpoint has one pending
  * offer. A SEND or RECV token carries (generation << 32 | slot); a destroyed

@@ -10,12 +10,14 @@
  * held while calling into token_ledger.c (see that file's header comment).
  ******************************************************************************/
 #include "kmemory.h"
+#include "boot_info.h"
 #include "spinlock.h"
 
 /* Static bitmap — no dynamic alloc before the allocator exists. */
 static UINT8      g_bitmap_storage[XERET_BITMAP_BYTES];
 static PhysBitmap g_phys;
 static XSpinlock  g_lock = XSPINLOCK_INIT;
+
 
 static void bit_set(UINT64 frame) {
     g_phys.bits[frame >> 3] |= (UINT8)(1u << (frame & 7));
@@ -89,7 +91,7 @@ int phys_init_from_handoff(const XeretHandoff *hand) {
     UINT64 off, desc_size, map_size, phys_end, frames;
     UINT64 i;
 
-    if (hand == 0 || hand->magic != XERET_HANDOFF_MAGIC) {
+    if (hand == 0 || hand->magic != XBOOT_MAGIC) {
         return -1;
     }
     if (hand->mmap_addr == 0 || hand->mmap_size == 0 || hand->mmap_desc_size == 0) {
@@ -125,16 +127,16 @@ int phys_init_from_handoff(const XeretHandoff *hand) {
     desc_size = hand->mmap_desc_size;
 
     for (off = 0; off + desc_size <= map_size; off += desc_size) {
-        const EFI_MEMORY_DESCRIPTOR *d =
-            (const EFI_MEMORY_DESCRIPTOR *)(map + off);
+        const XBootMemDesc *d =
+            (const XBootMemDesc *)(map + off);
 
-        switch (d->Type) {
-        case EfiConventionalMemory:
-        case EfiBootServicesCode:
-        case EfiBootServicesData:
+        switch (d->type) {
+        case XBOOT_MEM_CONVENTIONAL:
+        case XBOOT_MEM_BS_CODE:
+        case XBOOT_MEM_BS_DATA:
             /* Free RAM after ExitBootServices. Loader code and data are
              * deliberately absent: they hold the kernel image itself. */
-            mark_range_free(d->PhysicalStart, d->NumberOfPages);
+            mark_range_free(d->phys_start, d->pages);
             break;
         default:
             /* Runtime, ACPI NVS, MMIO, reserved, ACPI reclaim, loader: stay used */
@@ -268,8 +270,11 @@ UINT64 phys_alloc_huge(void) {
 }
 
 void phys_reserve_range(UINT64 addr, UINT64 size) {
+    UINT64 first = addr >> XERET_FRAME_SHIFT;
+    UINT64 last  = (addr + size + XERET_FRAME_SIZE - 1) >> XERET_FRAME_SHIFT;
+    if (size == 0) return;
     xspin_lock(&g_lock);
-    mark_range_used(addr, size);
+    mark_range_used(first, last - first);   /* marcos, no bytes */
     xspin_unlock(&g_lock);
 }
 

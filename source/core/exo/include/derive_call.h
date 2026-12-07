@@ -1,6 +1,6 @@
 /******************************************************************************
  * XASMOS - the call behind XSYS_DERIVE (interface)
- * Path: source/arch/amd64/kernel/xeret/mem/derive_call.h
+ * Path: source/core/exo/mem/derive_call.h
  *
  * Every refusal is the same code: a program learns nothing about a parent it
  * does not hold (foreign, unknown, RAM, or not wide enough).

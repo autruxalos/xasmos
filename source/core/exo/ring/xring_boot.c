@@ -1,6 +1,6 @@
 /******************************************************************************
  * XASMOS - boot self-test: one read of nd0 through a kernel submission ring
- * Path: source/arch/amd64/kernel/xeret/xring_boot.c
+ * Path: source/core/exo/xring_boot.c
  *
  * A kernel diagnostic, not a program: it runs once at boot, owned by the first
  * application's identity, and bypasses XSYS_REQUEST_BLOCKS and the device

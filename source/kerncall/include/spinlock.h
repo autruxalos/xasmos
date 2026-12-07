@@ -13,7 +13,7 @@
 #ifndef XASMOS_SPINLOCK_H
 #define XASMOS_SPINLOCK_H
 
-#include "efi_types.h"
+#include "xtypes.h"
 
 typedef volatile UINT32 XSpinlock;
 

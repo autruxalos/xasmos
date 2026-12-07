@@ -1,3 +1,4 @@
+#include "xuser.h"
 #include "xasm_user.h"
 #include "xasm_ipc_proto.h"
 #define MAX_LOCAL_NODES 24
@@ -10,9 +11,6 @@ static LocalNode g_fs[MAX_LOCAL_NODES];
 static void out_s(const char *s) { if (g_ser0) u_print(g_ser0, s); if (g_fb0) u_print(g_fb0, s); }
 static void out_ln(const char *s) { out_s(s); out_s("\n"); }
 static void out_dec(uint64_t v) { char b[24]; int i = 0; if (!v) { out_s("0"); return; } while (v && i < 23) { b[i++] = (char)('0' + (v % 10u)); v /= 10u; } while (i > 0) { char c[2] = { b[--i], 0 }; out_s(c); } }
-static int starts_with(const char *s, const char *p) { while (*p) { if (*s++ != *p++) return 0; } return 1; }
-static const char *skip_sp(const char *s) { while (*s == ' ') s++; return s; }
-static void str_copy(char *d, const char *s, uint64_t m) { uint64_t i = 0; while (s && s[i] && i + 1 < m) { d[i] = s[i]; i++; } d[i] = 0; }
 static void local_fs_init(void) { for (int i = 0; i < MAX_LOCAL_NODES; i++) g_fs[i].used = 0; g_fs[0].used = 1; g_fs[0].is_dir = 1; str_copy(g_fs[0].name, "|dev|rd0", 48); g_fs[1].used = 1; g_fs[1].is_dir = 1; str_copy(g_fs[1].name, "|dev|nd0", 48); }
 static int local_find(const char *nm) { for (int i = 0; i < MAX_LOCAL_NODES; i++) if (g_fs[i].used && u_strcmp(g_fs[i].name, nm) == 0) return i; return -1; }
 static int ipc_call(XToken target_ep, XasmIpcMsg *req) {
@@ -34,7 +32,7 @@ static int ipc_call(XToken target_ep, XasmIpcMsg *req) {
 }
 static void print_prompt(void) { if (u_strcmp(g_cwd, "|user|xent") == 0) out_s(g_is_sprusr ? "|user|sprusr|% " : "|user|xent|@ "); else { out_s(g_cwd); out_s(g_is_sprusr ? "|% " : "|@ "); } }
 static void cmd_locate(const char *a) { a = skip_sp(a); if (!*a) { str_copy(g_cwd, "|user|xent", 128); return; } if (a[0] == '|') { str_copy(g_cwd, a, 128); return; } uint64_t n = u_strlen(g_cwd); if (n + 1 + u_strlen(a) < 128) { if (n > 1) g_cwd[n++] = '|'; str_copy(g_cwd + n, a, 128 - n); } }
-void _start(XToken ep_exfs, XToken ep_auxlad, XToken ep_reply_recv, XToken ser0, XToken fb0, XToken ep_reply_send) {
+void xsh_main(XToken ep_exfs, XToken ep_auxlad, XToken ep_reply_recv, XToken ser0, XToken fb0, XToken ep_reply_send) {
     g_ep_exfs = ep_exfs; g_ep_auxlad = ep_auxlad; g_ep_reply_recv = ep_reply_recv; g_ep_reply_send = ep_reply_send;
     g_ser0 = ser0; g_fb0 = fb0; XToken con = g_ser0 ? g_ser0 : g_fb0; local_fs_init();
     out_ln("XASMOS Shell v0.08 (xeret ring-3, zero kernel policy) -- ver lists directives");
@@ -42,7 +40,7 @@ void _start(XToken ep_exfs, XToken ep_auxlad, XToken ep_reply_recv, XToken ser0,
     for (;;) {
         print_prompt(); int64_t n = xsys_readline(con, line, 256); if (n <= 0) { xsys_yield(); continue; }
         const char *cmd = skip_sp(line); if (!*cmd) continue;
-        if (u_strcmp(cmd, "ver") == 0) out_ln("Directives: ver, clear, list, make -dir|-file, remove, read, write, locate, whereami, sprusr, sysinfo, exofetch, mem, tokens, format, mount, halt");
+        if (u_strcmp(cmd, "ver") == 0) out_ln("Directives: ver, clear, list, make -dir|-file, remove, read, write, locate, whereami, whoami, sprusr, sysinfo, exofetch, mem, tokens, format, mount, halt");
         else if (u_strcmp(cmd, "clear") == 0) { if (g_ser0) xsys_clear(g_ser0); if (g_fb0) xsys_clear(g_fb0); }
         else if (u_strcmp(cmd, "whereami") == 0 || u_strcmp(cmd, "pwd") == 0) out_ln(g_cwd);
         else if (starts_with(cmd, "locate ")) cmd_locate(cmd + 6);
@@ -78,8 +76,15 @@ void _start(XToken ep_exfs, XToken ep_auxlad, XToken ep_reply_recv, XToken ser0,
             else { int idx = local_find(a); if (idx >= 0) { g_fs[idx].used = 0; out_s("[EXFS] removed "); out_ln(a); } else out_ln("[EXFS] not found"); }
         } else if (u_strcmp(cmd, "format") == 0 || u_strcmp(cmd, "mount") == 0) {
             if (!g_is_sprusr) out_ln("[ERR_PERM] sprusr required"); else { if (u_strcmp(cmd, "format") == 0) local_fs_init(); out_s("[EXFS] "); out_s(cmd); out_ln(" ok"); }
+        } else if (u_strcmp(cmd, "whoami") == 0) {
+            out_s(g_is_sprusr ? "|user|sprusr|% (superuser)" : "|user|xent|@ (standard)");
+            out_s("  owner id "); out_dec(xsys_info(XINFO_OWNER_ID)); out_ln("");
         } else if (starts_with(cmd, "echo ")) out_ln(cmd + 5);
         else if (u_strcmp(cmd, "halt") == 0) xsys_exit(0);
         else { out_s("[ERR] "); out_ln(cmd); }
     }
 }
+
+/* Punto de entrada ring-3: alinea la pila (ABI SysV) y llama a xsh_main.
+ * Los argumentos llegan en rdi, rsi, rdx, rcx, r8, r9 y no se tocan. */
+__asm__(".globl _start\n_start:\n\tandq $-16, %rsp\n\tcall xsh_main\n\tud2\n");

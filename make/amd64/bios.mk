@@ -1,9 +1,12 @@
+.PHONY: all bios bios-run clean
+
+BUILD ?= build/amd64-bios
 # make/amd64/bios.mk
 BUILD      := build/amd64-bios
 SRC_DIR    := source
 DISK       := xasmos.img
+BOOT_IMG := $(BUILD)/xasmos-bios-boot.img
 BIOS_IMG   := $(BUILD)/xasmos-bios.img
-BOOT_C     := $(SRC_DIR)/arch/amd64/boot/exord/bios/exord_bios_boot.c
 STAGE12_LD := $(SRC_DIR)/arch/amd64/boot/exord/bios/stage12.ld
 BIOS_LD    := $(SRC_DIR)/arch/amd64/boot/exord/bios/bios.ld
 ACCEL      ?= $(shell if [ -w /dev/kvm ]; then echo kvm; elif [ -w /dev/nvmm ]; then echo nvmm; else echo tcg; fi)
@@ -20,16 +23,16 @@ SRCS := \
 	arch/amd64/kernel/xeret/lapic.c \
 	arch/amd64/kernel/xeret/proc.c \
 	arch/amd64/kernel/xeret/sys.c \
-	arch/amd64/kernel/xeret/xring.c \
-	arch/amd64/kernel/xeret/xring_table.c \
-	arch/amd64/kernel/xeret/mem/owner.c \
-	arch/amd64/kernel/xeret/mem/derive_call.c \
-	arch/amd64/kernel/xeret/mem/endpoint.c \
-	arch/amd64/kernel/xeret/xring_boot.c \
+	core/exo/ring/xring.c \
+	core/exo/ring/xring_table.c \
+	core/exo/mem/owner.c \
+	core/exo/mem/derive_call.c \
+	core/exo/mem/endpoint.c \
+	core/exo/ring/xring_boot.c \
 	arch/amd64/kernel/xeret/load_amd64.c \
-	arch/amd64/kernel/xeret/mem/physical.c \
+	core/exo/mem/physical.c \
 	arch/amd64/kernel/xeret/mem/paging.c \
-	arch/amd64/kernel/xeret/mem/token_ledger.c \
+	core/exo/mem/token_ledger.c \
 	arch/amd64/drivers/pci/pci.c \
 	arch/amd64/init/exit/exit.c \
 	arch/amd64/init/exit/stage_volumes.c \
@@ -70,7 +73,7 @@ SRCS := \
 	arch/amd64/drivers/audio/hda/hda_q.c \
 	arch/amd64/drivers/iommu/ivrs_q.c \
 	arch/amd64/boot/exord/bios/bios_handoff.c \
-	arch/amd64/syslib/core/path.c \
+	arch/amd64/boot/exord/bios/bios_boot.c \
 	core/xerlibc/src/mem.c \
 	core/xerlibc/src/str.c \
 	core/xerlibc/src/fmt.c \
@@ -78,26 +81,35 @@ SRCS := \
 	core/blk/part.c \
 	core/blk/md0.c \
 	core/blk/ramdisk.c \
+	core/blk/boot_frames.c \
 	core/dev/dev.c \
 	core/irq/irqvec.c \
 	core/xqueue/xqueue.c \
 	core/exfs/exfs.c \
 	core/exfs/gmap.c \
 	core/exfs/sb.c \
+	core/exfs/path.c \
+	core/exfs/exfs.c \
+	core/exfs/gmap.c \
+	core/exfs/sb.c \
+	core/exfs/path.c \
+	core/exfs/exfs.c \
+	core/exfs/gmap.c \
+	core/exfs/sb.c \
+	core/exfs/path.c \
 	core/exb/exb.c \
-	core/exb/load.c \
-	arch/amd64/boot/exord/bios/exord_bios_main.c
+	core/exb/load.c
 
 OBJS := $(SRCS:%.c=$(BUILD)/obj/%.o)
 
 INCLUDES := \
 	-Isource/user/include \
-	-I$(NVME_SRC) \
+	\
 	-I$(SRC_DIR)/arch/amd64/apps/services \
 	-I$(SRC_DIR)/arch/amd64/apps/xsh/images \
 	-I$(SRC_DIR)/arch/amd64/apps/xsh/utils \
 	-I$(SRC_DIR)/arch/amd64/boot/exord/bios \
-	-I$(SRC_DIR)/arch/amd64/boot/exord/efi \
+	\
 	-I$(SRC_DIR)/arch/amd64/drivers/audio/hda \
 	-I$(SRC_DIR)/arch/amd64/drivers/iommu \
 	-I$(SRC_DIR)/arch/amd64/drivers/net/e1000 \
@@ -112,7 +124,7 @@ INCLUDES := \
 	-I$(SRC_DIR)/arch/amd64/include \
 	-I$(SRC_DIR)/arch/amd64/init/exit \
 	-I$(SRC_DIR)/arch/amd64/kernel/xeret \
-	-I$(SRC_DIR)/arch/amd64/kernel/xeret/mem \
+	-I$(SRC_DIR)/core/exo/include \
 	-I$(SRC_DIR)/core/blk \
 	-I$(SRC_DIR)/core/crypto \
 	-I$(SRC_DIR)/core/dev \
@@ -120,37 +132,71 @@ INCLUDES := \
 	-I$(SRC_DIR)/core/irq \
 	-I$(SRC_DIR)/core/xerlibc/include \
 	-I$(SRC_DIR)/core/xqueue \
-	-I$(SRC_DIR)/kerncall/include \
+	-I$(SRC_DIR)/kerncall/include -I$(SRC_DIR)/user/include \
 	-Itests/arch/amd64 \
 	-Itests/core/xtok \
 	-Itests/core/xtok/stubs
 
-CFLAGS := -target x86_64-unknown-linux-gnu -ffreestanding -fshort-wchar -isystem $(CLANG_RES)/include \
+CFLAGS := -target x86_64-pc-win32-elf -ffreestanding -fshort-wchar -isystem $(CLANG_RES)/include \
 	-mno-red-zone -mno-sse -mno-sse2 -mno-avx -mno-mmx -fno-stack-protector -fno-stack-check -O2 $(INCLUDES)
 BOOT16_CFLAGS := -target i686-unknown-none-elf -m16 -ffreestanding -fno-pic -fno-stack-protector -Os
 
-$(BUILD)/obj/core/xerlbc/src/%.o: CFLAGS += -fno-builtin -mllvm -disable-loop-idiom-all
+$(BUILD)/obj/core/xerlibc/src/%.o: CFLAGS += -fno-builtin -mllvm -disable-loop-idiom-all
 
-all: $(BIOS_IMG)
-bios: $(BIOS_IMG)
+all: $(BOOT_IMG) $(DISK)
+bios: $(BOOT_IMG) $(DISK)
 
 $(BUILD)/obj/%.o: $(SRC_DIR)/%.c
 	@mkdir -p $(dir $@)
 	clang $(CFLAGS) -c $< -o $@
 
-$(BIOS_IMG): $(BOOT_C) $(STAGE12_LD) $(BIOS_LD) $(OBJS)
-	@mkdir -p $(BUILD)
-	clang $(BOOT16_CFLAGS) -c $(BOOT_C) -o $(BUILD)/mbr.o
-	ld.lld -m elf_i386 -T $(STAGE12_LD) $(BUILD)/mbr.o -o $(BUILD)/mbr.elf && llvm-objcopy -O binary --only-section=.boot --only-section=.boot.text --only-section=.text --only-section=.rodata $(BUILD)/mbr.elf $(BUILD)/mbr.bin
-	clang -O2 tools/mkbiosimg.c -o $(BUILD)/mkbiosimg && $(BUILD)/mkbiosimg $(BUILD)/mbr.bin $(BUILD)/kern.bin $@
-	ld.lld -m elf_x86_64 --oformat binary -T $(BIOS_LD) $(OBJS) -o $(BUILD)/kern.bin
+BIOS_SRC := $(SRC_DIR)/arch/amd64/boot/exord/bios
+
+$(BUILD)/mbr.bin: $(BIOS_SRC)/boot.S | $(BUILD)
+	clang -target i686-unknown-none-elf -c $(BIOS_SRC)/boot.S -o $(BUILD)/boot.o
+	ld -m elf_i386 --oformat=binary -Ttext=0x7C00 $(BUILD)/boot.o -o $@
+	test "$$(wc -c < $@)" -eq 512 || { echo 'mbr.bin debe medir 512 bytes'; exit 1; }
+
+$(BUILD)/kentry.o: $(BIOS_SRC)/kentry.S | $(BUILD)
+	clang -target x86_64-unknown-elf -c $< -o $@
+
+$(BUILD)/kern.bin: $(BUILD)/kentry.o $(OBJS) $(BIOS_LD)
+	ld -m elf_x86_64 --oformat=binary -Map $(BUILD)/kern.map -T $(BIOS_LD) $(BUILD)/kentry.o $(OBJS) -o $@
+	test $$(wc -c < $@) -le 1015296 || { echo 'kernel no cabe antes de LBA 2048'; exit 1; }
+
+$(BUILD)/bios_real.o: $(BIOS_SRC)/bios_real.S | $(BUILD)
+	clang -target i686-unknown-none-elf -c $< -o $@
+
+$(BUILD)/trampoline.o: $(BIOS_SRC)/trampoline.S | $(BUILD)
+	clang -target i686-unknown-none-elf -c $< -o $@
+
+$(BUILD)/stage2.o: $(BIOS_SRC)/stage2.c $(BUILD)/kern.bin | $(BUILD)
+	gcc -m16 -march=i386 -ffreestanding -fno-pic -fno-asynchronous-unwind-tables -fcf-protection=none -fno-stack-protector -mno-sse -mno-mmx -Os -Wall -DKERN_BYTES=$$(wc -c < $(BUILD)/kern.bin | tr -d ' ') -c $< -o $@
+
+$(BUILD)/stage2.bin: $(BUILD)/stage2.o $(BUILD)/trampoline.o $(BUILD)/bios_real.o $(BIOS_SRC)/stage2.ld
+	ld -m elf_i386 --oformat=binary -T $(BIOS_SRC)/stage2.ld $(BUILD)/stage2.o $(BUILD)/trampoline.o $(BUILD)/bios_real.o -o $@
+	test $$(wc -c < $@) -le 32768 || { echo 'stage2 excede 32 KiB'; exit 1; }
+
+$(BUILD):
+	mkdir -p $@
+
+
+$(DISK):
+	dd if=/dev/zero of=$@ bs=1M count=64 status=none
+
+$(BOOT_IMG): $(BUILD)/mbr.bin $(BUILD)/stage2.bin $(BUILD)/kern.bin
+	dd if=/dev/zero of=$@ bs=1M count=2 status=none
+	dd if=$(BUILD)/mbr.bin of=$@ conv=notrunc status=none
+	dd if=$(BUILD)/stage2.bin of=$@ bs=512 seek=1 conv=notrunc status=none
+	dd if=$(BUILD)/kern.bin of=$@ bs=512 seek=65 conv=notrunc status=none
+
+bios-run: $(BOOT_IMG) $(DISK)
+	qemu-system-x86_64 -machine pc -cpu qemu64 -m 512M \
+	  -drive file=$(BOOT_IMG),format=raw,if=ide,index=0 \
+	  -drive file=$(DISK),format=raw,if=none,id=nvm \
+	  -device nvme,drive=nvm,serial=xasmos \
+	  -serial stdio
 
 clean:
 	rm -rf $(BUILD)
 
-qemu-run: $(BIOS_IMG)
-	qemu-system-x86_64 -machine q35 -cpu qemu64 -accel $(ACCEL) -m 512M -boot order=c \
-	  -drive file=$(BIOS_IMG),format=raw,if=none,id=bootdrv -device ide-hd,drive=bootdrv,bootindex=1 \
-	  -drive file=$(DISK),format=raw,if=none,id=nvm \
-	  -device nvme,drive=nvm,serial=xasmos \
-	  -device qemu-xhci,id=xhci -serial stdio

@@ -1,11 +1,19 @@
+#include <stdint.h>
+void xk_print(const char *str);
+static int g_fb_ok;   /* 1 solo si el handoff trae un framebuffer real */
+static void xc_serial_char(char c) {
+    while (!(({ uint8_t _v; __asm__ volatile("inb %1, %0" : "=a"(_v) : "Nd"((uint16_t)0x3FD)); _v; }) & 0x20)) {}
+    __asm__ volatile("outb %0, %1" : : "a"((uint8_t)c), "Nd"((uint16_t)0x3F8));
+}
 /******************************************************************************
  * XASMOS - Linear framebuffer console (GOP)
  * Path: source|arch|amd64|kernel|xeret|fb_console.c
  ******************************************************************************/
-#include "efi_types.h"
+#include "xtypes.h"
+#include "boot_info.h"
 #include "font8x16.h"
 
-static FramebufferInfo fb_info;
+static XBootFramebuffer fb_info;
 static UINT32 cols, rows;
 static UINT32 cursor_col, cursor_row;
 
@@ -70,7 +78,8 @@ static void draw_glyph(UINT32 cell_col, UINT32 cell_row, char c, UINT32 fg, UINT
     }
 }
 
-void fb_console_init(FramebufferInfo *fb) {
+void fb_console_init(XBootFramebuffer *fb) {
+    g_fb_ok = (fb != 0 && fb->base != 0 && fb->height != 0);
     UINT32 y, x;
     fb_info = *fb;
     cols = fb_info.width / FONT_CELL_W;
@@ -131,7 +140,7 @@ void xk_putchar(char c) {
 
 extern void serial_puts(const char *s);
 
-void xk_print(const char *str) {
+static void xk_print_fb(const char *str) {
     int i;
     serial_puts(str);
     for (i = 0; str[i] != '\0'; i++) {
@@ -147,3 +156,9 @@ int xk_println(const char *str) {
 
 UINT64 fb_console_phys_base(void) { return fb_info.base; }
 UINT64 fb_console_byte_size(void) { return (UINT64)fb_info.pixels_per_scanline * (UINT64)fb_info.height * 4ULL; }
+
+/* Destino de la consola: framebuffer si existe, serie si no. */
+void xk_print(const char *str) {
+    if (g_fb_ok) { xk_print_fb(str); return; }
+    while (*str) { if (*str == '\n') xc_serial_char('\r'); xc_serial_char(*str++); }
+}

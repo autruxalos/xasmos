@@ -1,6 +1,6 @@
 /******************************************************************************
  * XASMOS - per-instance owners
- * Path: source/arch/amd64/kernel/xeret/mem/owner.c
+ * Path: source/core/exo/mem/owner.c
  *
  * An id is live from owner_new until owner_retire. Retire refuses while the
  * ledger still counts tokens or frames for that id, so a retired id has nothing
