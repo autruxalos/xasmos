@@ -1,3 +1,4 @@
+#include "arch/amd64/cpu_relax.h"
 /******************************************************************************
  * XASMOS - Minimal spinlock (xeret)
  * Path: source|kerncall|include|spinlock.h
@@ -12,7 +13,7 @@
 #ifndef XASMOS_SPINLOCK_H
 #define XASMOS_SPINLOCK_H
 
-#include "efi_types.h"
+#include "xtypes.h"
 
 typedef volatile UINT32 XSpinlock;
 

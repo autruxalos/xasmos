@@ -3,3 +3,11 @@ build/
 *.log
 build/
 *.img
+*.core
+xasmos_usb.img
+xasmos_sata.img
+xasmos_ide.img
+build/
+*.img
+*.tmp
+*.bak

@@ -5,7 +5,7 @@
 #ifndef XASMOS_LAPIC_H
 #define XASMOS_LAPIC_H
 
-#include "efi_types.h"
+#include "xtypes.h"
 
 #define LAPIC_TIMER_VEC     0x40
 #define LAPIC_SPURIOUS_VEC  0xFF

@@ -3,6 +3,7 @@
  * Path: source|arch|amd64|kernel|xeret|lapic.c
  ******************************************************************************/
 #include "lapic.h"
+void serial_puts(const char *s);
 
 typedef unsigned char      u8;
 typedef unsigned short     u16;
@@ -75,12 +76,12 @@ static int calibrate(u32 *ticks_per_ms) {
     lwrite(REG_TIMER_INIT, 0xFFFFFFFFu);
 
     int done = 0;
-    for (u32 spin = 0; spin < 200000000u; spin++) {
+    for (u32 spin = 0; spin < 2000000u; spin++) {
         if (inb(0x61) & 0x20) { done = 1; break; }  /* OUT2 high: 10 ms elapsed */
     }
     u32 cur = lread(REG_TIMER_CUR);
     lwrite(REG_TIMER_INIT, 0);
-    if (!done) return -1;
+    if (!done) { serial_puts("LAPIC calib timeout\n"); return -1; }
 
     u32 elapsed = 0xFFFFFFFFu - cur;
     if (elapsed < 1000u || elapsed > 0xFFFF0000u) return -1;   /* implausible */

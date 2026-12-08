@@ -120,7 +120,7 @@ typedef struct {
     UINT32      ImageDataType;
 } EFI_LOADED_IMAGE_PROTOCOL;
 
-static EFI_GUID loadedImageGuid = {
+static __attribute__((unused)) EFI_GUID loadedImageGuid = {
     0x5B1B31A1, 0x9562, 0x11D2, {0x8E, 0x3F, 0x00, 0xA0, 0xC9, 0x69, 0x72, 0x3B}
 };
 
@@ -172,28 +172,9 @@ typedef struct {
     EFI_BOOT_SERVICES *BootServices;
 } EFI_SYSTEM_TABLE;
 
-typedef struct {
-    UINT64 base;
-    UINT32 width;
-    UINT32 height;
-    UINT32 pixels_per_scanline;
-    UINT32 pixel_format;
-} FramebufferInfo;
 
-#define XERET_HANDOFF_MAGIC  0x5845524554484E44ULL
+#define XBOOT_MAGIC  0x5845524554484E44ULL
 #define XERET_MMAP_MAX_BYTES 65536
 
-typedef struct {
-    UINT64              magic;
-    FramebufferInfo     fb;
-    UINT64              mmap_addr;
-    UINT64              mmap_size;
-    UINT64              mmap_desc_size;
-    UINT32              mmap_desc_version;
-    UINT32              _pad;
-    UINT64              phys_end;
-    UINT64              image_base;
-    UINT64              image_size;
-} XeretHandoff;
 
 #endif /* XASMOS_EFI_TYPES_H */

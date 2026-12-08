@@ -7,6 +7,7 @@
  * or kernel service, so it works before and after ExitBootServices.
  ******************************************************************************/
 #include "efi_types.h"
+#include "boot_info.h"
 
 extern void kernel_main(XeretHandoff *hand);
 
@@ -142,7 +143,7 @@ EFI_STATUS EFIAPI efi_main(EFI_HANDLE ImageHandle, EFI_SYSTEM_TABLE *SystemTable
     }
     boot_stage("E01", "gop ok", (UINT64)(UINTN)gop->Mode->FrameBufferBase);
 
-    g_hand.magic                  = XERET_HANDOFF_MAGIC;
+    g_hand.magic                  = XBOOT_MAGIC;
     g_hand.fb.base                = gop->Mode->FrameBufferBase;
     g_hand.fb.width               = gop->Mode->Info->HorizontalResolution;
     g_hand.fb.height              = gop->Mode->Info->VerticalResolution;

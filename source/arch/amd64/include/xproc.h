@@ -5,13 +5,11 @@
 #ifndef XASMOS_XPROC_H
 #define XASMOS_XPROC_H
 
-#include "efi_types.h"
+#include "xtypes.h"
 #include "paging.h"
+#include "xabi.h"
 
 /* int 0x80 convention: rax = number, rdi = argument; result in rax. */
-#define XSYS_EXIT   1u    /* rdi = exit code; does not return                    */
-#define XSYS_LOG    2u    /* rdi = value; kernel records it, returns 0           */
-#define XSYS_YIELD  3u    /* give the CPU back; resumes with rax = 0             */
 
 /* Resource syscalls. Arguments travel in rdi, rsi, rdx; nothing is ever a
  * pointer, so the kernel never dereferences user memory on their behalf,
@@ -19,25 +17,11 @@
  * validates it against the program's own page tables before reading.
  * Its fourth argument travels in rcx.
  * Result: rax = status (>= 0 ok, negative = XERR_*).                       */
-#define XSYS_ALLOC  4u    /* rdi=frames rsi=rights      -> rax=0, rdx=token   */
-#define XSYS_MAP    5u    /* rdi=token rsi=virt rdx=perms (XPERM_*) -> rax    */
-#define XSYS_UNMAP  6u    /* rdi=virt                   -> rax                */
-#define XSYS_FREE   7u    /* rdi=token                  -> rax                */
-#define XSYS_INFO   8u    /* rdi=XINFO_*                -> rax=value or XERR  */
-#define XSYS_REQUEST_BLOCKS 9u  /* rdi=name ptr rsi=first block rdx=count rcx=rights -> rdx=token, rax=0 or XERR_* */
-#define XSYS_QUEUE_CREATE 10u  /* rdi=entries (16..256, pow2) -> rax=0, rdx=token */
-#define XSYS_QUEUE_RING   11u  /* rdi=token -> rax=entries processed (a hint)    */
-#define XSYS_QUEUE_CLOSE  12u  /* rdi=token -> rax=0; released once drained      */
-#define XSYS_DERIVE      13u  /* rdi=parent rsi=first rdx=count rcx=rights -> rdx=child, rax=0 or XERR_* */
+/* 9 is reserved: the name-based request was retired (F4). */
 
 /* Size of the resource dispatch table. Every XSYS_* above must be below it:
  * the static assert in sys.c fails the build otherwise. */
-#define XSYS_TABLE_SIZE 16u
 
-#define XINFO_FRAMES_USED   0u
-#define XINFO_FRAMES_LIMIT  1u
-#define XINFO_TOKENS_USED   2u
-#define XINFO_TOKENS_LIMIT  3u
 
 /* Rights a process may ask for. DMA is deliberately absent: only the kernel
  * hands out device-facing memory. */
@@ -101,7 +85,6 @@ int  xproc_run(XAspace *as, UINT64 entry, UINT64 user_rsp, XProcResult *res);
 
 /* Per-owner limits on frames and tokens (owner < 64; others use the default
  * of 2048 frames / 256 tokens). Kernel-minted tokens count too. */
-int    xproc_set_quota(UINT32 owner, UINT64 max_frames, UINT32 max_tokens);
 
 /* Process teardown. Revokes every mapping of every token the owner holds,
  * reclaims those tokens (whether or not they carry RELEASE), and destroys
