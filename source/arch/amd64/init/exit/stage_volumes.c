@@ -16,7 +16,7 @@
  * out as page tables, so the stage fails.
  ******************************************************************************/
 #include "exit_prog_exb.h"
-#include "../../apps/xsh/images/xsh_prog_exb.h"
+#include "xsh_exb.h"
 #include "capability.h"
 #include "xload.h"
 #include "xproc.h"
@@ -487,7 +487,7 @@ void exit_launch_shell(void) {
     XAspace as;
     if (xas_create(&as, g_shell_owner) != XAS_OK) { xtok_release(load_bud); return; }
     XLoadResult res;
-    int lrc = xload_exb(&as, g_shell_owner, (uint64_t)load_bud, xsh_prog_exb, xsh_prog_exb_len, &res); if (lrc != XLOAD_OK) { xk_print("[XSH load err="); report_dec((unsigned)(-lrc)); xk_println("]");
+    int lrc = xload_exb(&as, g_shell_owner, (uint64_t)load_bud, g_xsh_exb, g_xsh_exb_len, &res); if (lrc != XLOAD_OK) { xk_print("[XSH load err="); report_dec((unsigned)(-lrc)); xk_println("]");
         xas_destroy(&as);
         xtok_release(load_bud);
         return;
