@@ -1,3 +1,5 @@
+CLANG ?= clang
+LLD   ?= ld.lld
 # make/amd64/uefi.mk
 BUILD   := build/amd64-uefi
 SRC_DIR := source
@@ -70,7 +72,7 @@ OBJS := $(SRCS:%.c=$(BUILD)/obj/%.o)
 
 ACCEL ?= $(shell if [ -w /dev/kvm ]; then echo kvm; elif [ -w /dev/nvmm ]; then echo nvmm; else echo tcg; fi)
 LLD_LINK ?= $(shell for bin in lld-link lld-link-21 lld-link-20 lld-link-19 lld-link-18; do command -v $$bin 2>/dev/null && break; done)
-CLANG_RES ?= $(if $(wildcard third_party/clang-res/21/include),third_party/clang-res/21,$(shell clang -print-resource-dir 2>/dev/null))
+CLANG_RES ?= $(shell $(CLANG) -print-resource-dir 2>/dev/null)
 CFLAGS := -target x86_64-unknown-windows -ffreestanding -fshort-wchar \
           -isystem $(CLANG_RES)/include \
           -mno-red-zone -fno-stack-protector -fno-stack-check -Wall -Wextra \

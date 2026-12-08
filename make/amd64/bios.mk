@@ -1,3 +1,5 @@
+CLANG ?= clang
+LLD   ?= ld.lld
 .PHONY: all bios bios-run clean
 
 BUILD ?= build/amd64-bios

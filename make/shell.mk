@@ -1,3 +1,5 @@
+CLANG ?= clang
+LLD   ?= ld.lld
 # make/shell.mk: xsh.exb se compila desde source/arch/amd64/user/xsh y se embebe igual
 # en UEFI y BIOS. memcpy/memset vienen de xerlibc, compilada sin conversion de
 # bucles a llamadas (si no, memcpy se llamaria a si misma).
