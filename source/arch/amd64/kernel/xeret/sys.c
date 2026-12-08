@@ -199,8 +199,6 @@ static void sys_derive(XAspace *as, ExcFrame *f) {
 extern void xk_print(const char *s);
 extern int xk_readline(char *buf, int max_len);
 extern void xk_clear(void);
-extern void shell_set_caps(UINT32 owner, XToken bud, XToken rd0, XToken nd0);
-extern int shell_dispatch(const char *cmd, const char *arg);
 
 static int copy_from_user(XAspace *as, void *dst, UINT64 uva, UINT64 len) {
     UINT8 *out = (UINT8 *)dst;
@@ -226,16 +224,6 @@ static int copy_to_user(XAspace *as, UINT64 uva, const void *src, UINT64 len) {
     return 0;
 }
 
-static int copy_cstr_user(XAspace *as, char *dst, UINT64 uva, UINT64 max) {
-    for (UINT64 i = 0; i + 1 < max; i++) {
-        char c = 0;
-        if (copy_from_user(as, &c, uva + i, 1) != 0) return -1;
-        dst[i] = c;
-        if (c == 0) return 0;
-    }
-    dst[max - 1] = 0;
-    return 0;
-}
 
 static void sys_write_con(XAspace *as, ExcFrame *f) {
     char buf[257];
@@ -267,18 +255,6 @@ static void sys_clear_con(XAspace *as, ExcFrame *f) {
 }
 
 extern void xproc_yield_from_syscall(ExcFrame *f, UINT64 rax_ret);
-struct { int pending; char cmd[64]; char arg[200]; XToken bud, rd0, nd0; } g_shell_req;
-
-static void sys_shell_cmd(XAspace *as, ExcFrame *f) {
-    if (copy_cstr_user(as, g_shell_req.cmd, f->rdi, sizeof(g_shell_req.cmd)) != 0) { ret(f, XERR_NOMAP); return; }
-    if (copy_cstr_user(as, g_shell_req.arg, f->rsi, sizeof(g_shell_req.arg)) != 0) { ret(f, XERR_NOMAP); return; }
-    g_shell_req.bud = (XToken)f->rdx;
-    g_shell_req.rd0 = (XToken)f->rcx;
-    g_shell_req.nd0 = (XToken)f->r8;
-    g_shell_req.pending = 1;
-    xproc_yield_from_syscall(f, 0);
-}
-
 typedef void (*XsysHandler)(XAspace *as, ExcFrame *f);
 
 static const XsysHandler g_xsys_table[XSYS_TABLE_SIZE] = {
