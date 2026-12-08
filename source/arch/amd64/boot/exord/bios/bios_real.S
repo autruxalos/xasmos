@@ -1,4 +1,4 @@
-/* bios_real.S: recoge el mapa E820 en 0x5000 y configura VESA VBE LFB en 0x3100 */
+/* bios_real.S: E820 en 0x5000 + búsqueda de modo VESA VBE de 32bpp reales */
         .code16
         .globl  collect_e820
 collect_e820:
@@ -28,33 +28,65 @@ collect_e820:
 setup_vesa_vbe:
         xorw    %ax, %ax
         movw    %ax, %es
-        movw    $0x4F01, %ax
-        movw    $0x0118, %cx        /* 1024x768x24/32bpp estándar VESA */
-        movw    $0x3200, %di        /* Buffer temporal ModeInfoBlock en 0x3200 */
-        int     $0x10
-        cmpw    $0x004F, %ax
-        jne     .vbe_fail
 
-        /* Offsets exactos de BiosBootParams en 0x3100 */
-        movl    0x3228, %eax        /* PhysBasePtr -> fb_addr (offset 0) */
+        /* Probar primero modo 0x0144 (1024x768x32bpp en Bochs/QEMU VBE) */
+        movw    $0x0144, %cx
+        call    .try_vbe_mode
+        jnc     .vbe_ok
+
+        /* Fallback: modo 0x0118 (verificando si entrega 32bpp o 24bpp) */
+        movw    $0x0118, %cx
+        call    .try_vbe_mode
+        jnc     .vbe_ok
+        jmp     .vbe_fail
+
+.try_vbe_mode:
+        pushw   %cx
+        movw    $0x4F01, %ax
+        movw    $0x3200, %di
+        int     $0x10
+        popw    %cx
+        cmpw    $0x004F, %ax
+        jne     .mode_err
+
+        /* Verificar que tenga Linear Framebuffer (bit 7 de ModeAttributes en 0x3200) */
+        testb   $0x80, 0x3200
+        jz      .mode_err
+
+        /* Verificar que BitsPerPixel (0x3219) sea exactamente 32 */
+        cmpb    $32, 0x3219
+        jne     .mode_err
+
+        clc
+        ret
+.mode_err:
+        stc
+        ret
+
+.vbe_ok:
+        /* Guardar el número de modo válido en BX con bit LFB (0x4000) */
+        movw    %cx, %bx
+        orw     $0x4000, %bx
+
+        /* Llenar BiosBootParams en 0x3100 */
+        movl    0x3228, %eax        /* PhysBasePtr -> fb_addr */
         movl    %eax, 0x3100
         movl    $0, 0x3104
 
-        movzwl  0x3212, %eax        /* XResolution -> fb_width (offset 8) */
+        movzwl  0x3212, %eax        /* XResolution -> fb_width */
         movl    %eax, 0x3108
 
-        movzwl  0x3214, %eax        /* YResolution -> fb_height (offset 12) */
+        movzwl  0x3214, %eax        /* YResolution -> fb_height */
         movl    %eax, 0x310C
 
-        movzwl  0x3210, %eax        /* BytesPerScanLine -> fb_pitch (offset 16) */
+        movzwl  0x3210, %eax        /* BytesPerScanLine -> fb_pitch */
         movl    %eax, 0x3110
 
-        movb    0x3219, %al         /* BitsPerPixel -> fb_bpp (offset 20) */
+        movb    0x3219, %al         /* BitsPerPixel -> fb_bpp */
         movb    %al, 0x3114
 
-        /* Activar modo VBE 0x0118 + bit 14 (0x4000 = Linear Framebuffer) */
+        /* Activar el modo gráfico VBE */
         movw    $0x4F02, %ax
-        movw    $0x4118, %bx
         int     $0x10
         ret
 
