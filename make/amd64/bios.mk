@@ -73,7 +73,7 @@ SRCS := \
 OBJS := $(SRCS:%.c=$(BUILD)/obj/%.o)
 
 INCLUDES := \
-	-Isource/user/include -Isource/user/arch/amd64/include \
+	-Isource/arch/amd64/user/include -Isource/arch/amd64/user/arch/amd64/include \
 	\
 	-I$(SRC_DIR)/arch/amd64/apps/services \
 	-I$(SRC_DIR)/arch/amd64/boot/exord/bios \
@@ -100,7 +100,7 @@ INCLUDES := \
 	-I$(SRC_DIR)/core/irq \
 	-I$(SRC_DIR)/core/xerlibc/include \
 	-I$(SRC_DIR)/core/xqueue \
-	-I$(SRC_DIR)/kerncall/include -I$(SRC_DIR)/user/include \
+	-I$(SRC_DIR)/kerncall/include -I$(SRC_DIR)/arch/amd64/user/include \
 	-Itests/arch/amd64 \
 	-Itests/core/xtok \
 	-Itests/core/xtok/stubs
