@@ -52,10 +52,33 @@ static u8 st_shift, st_caps, st_ctrl;
 static u8 st_ext;
 static u8 st_skip;
 
+static inline void outb_kbd(u16 port, u8 v) {
+    __asm__ volatile ("outb %0, %1" : : "a"(v), "Nd"(port));
+}
+
+static void kbd_wait_write(void) {
+    for (int i = 0; i < 100000 && (inb(KBD_STATUS) & 0x02); i++) { }
+}
+
+static void kbd_wait_read(void) {
+    for (int i = 0; i < 100000 && !(inb(KBD_STATUS) & ST_OUT_FULL); i++) { }
+}
+
 void xk_init_keyboard(void) {
-    for (int i = 0; i < 32 && (inb(KBD_STATUS) & ST_OUT_FULL); i++) {
-        (void)inb(KBD_DATA);
-    }
+    /* 8042: deshabilitar puertos, vaciar buffer, habilitar el primero. */
+    kbd_wait_write(); outb_kbd(KBD_STATUS, 0xAD);
+    kbd_wait_write(); outb_kbd(KBD_STATUS, 0xA7);
+    for (int i = 0; i < 32 && (inb(KBD_STATUS) & ST_OUT_FULL); i++) (void)inb(KBD_DATA);
+    kbd_wait_write(); outb_kbd(KBD_STATUS, 0x20);
+    kbd_wait_read();  u8 cfg = inb(KBD_DATA);
+    cfg |= 0x01;                 /* IRQ1 habilitada (no la usamos, no hace daño) */
+    cfg &= (u8)~0x10;            /* reloj del puerto 1 habilitado */
+    kbd_wait_write(); outb_kbd(KBD_STATUS, 0x60);
+    kbd_wait_write(); outb_kbd(KBD_DATA, cfg);
+    kbd_wait_write(); outb_kbd(KBD_STATUS, 0xAE);
+    kbd_wait_write(); outb_kbd(KBD_DATA, 0xFF);   /* reset del teclado */
+    kbd_wait_read();  (void)inb(KBD_DATA);        /* ACK 0xFA */
+    kbd_wait_read();  (void)inb(KBD_DATA);        /* BAT 0xAA */
     st_shift = st_caps = st_ctrl = st_ext = st_skip = 0;
 }
 
@@ -104,12 +127,26 @@ int xk_pollkey(void) {
     return -1;
 }
 
+static int serial_poll_char(void) {
+    unsigned char lsr;
+    __asm__ volatile ("inb %1, %0" : "=a"(lsr) : "Nd"((unsigned short)0x3FD));
+    if (lsr & 1u) {
+        unsigned char ch;
+        __asm__ volatile ("inb %1, %0" : "=a"(ch) : "Nd"((unsigned short)0x3F8));
+        if (ch == '\r') return '\n';
+        if (ch == 0x7Fu) return '\b';
+        return (int)ch;
+    }
+    return -1;
+}
+
 extern int usb_hid_poll_char(char *ch_out);
 int xk_getkey(void) {
     int c;
     char uch = 0;
     for (;;) {
         if ((c = xk_pollkey()) >= 0) return c;
+        if ((c = serial_poll_char()) >= 0) return c;
         if (usb_hid_poll_char(&uch)) return (unsigned char)uch;
         __asm__ volatile ("pause");
     }
@@ -119,6 +156,8 @@ int xk_readline(char *buffer, int max_chars) {
     int idx = 0;
     while (1) {
         int c = xk_getkey();
+        if (c == '\r') c = '\n';
+        if (c == 127) c = '\b';
         if (c == '\n') {
             buffer[idx] = '\0';
             xk_putchar('\n');
