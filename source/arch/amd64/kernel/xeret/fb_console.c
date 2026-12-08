@@ -11,7 +11,7 @@ static void xc_serial_char(char c) {
  ******************************************************************************/
 #include "xtypes.h"
 #include "boot_info.h"
-#include "font8x16.h"
+#include "xfont8x16.h"
 
 static XBootFramebuffer fb_info;
 static UINT32 cols, rows;
@@ -65,7 +65,7 @@ static void draw_glyph(UINT32 cell_col, UINT32 cell_row, char c, UINT32 fg, UINT
     UINT32 ry, rx;
 
     if (c >= FONT_FIRST_CHAR && c <= FONT_LAST_CHAR) {
-        glyph = font8x16[(int)c - FONT_FIRST_CHAR];
+        glyph = font8x16[(unsigned char)c];
     } else {
         glyph = blank;
     }
@@ -115,6 +115,11 @@ void xk_clear(void) {
 }
 
 void xk_putchar(char c) {
+    if (!g_fb_ok) {
+        if (c == '\n') xc_serial_char('\r');
+        xc_serial_char(c);
+        return;
+    }
     if (c == '\n') {
         cursor_col = 0;
         cursor_row++;
