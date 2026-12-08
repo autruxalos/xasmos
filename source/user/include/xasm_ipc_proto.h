@@ -8,7 +8,10 @@
 #define OP_EXFS_READ    5u
 #define OP_EXFS_FORMAT  6u
 #define OP_EXFS_MOUNT   7u
+#define OP_EXFS_UNMOUNT 8u
+#define OP_EXFS_SYNC    9u
 #define OP_AUX_SYSINFO  10u
+#define OP_EXFS_STAT    11u
 typedef struct {
     uint64_t reply_ep;
     uint32_t op;

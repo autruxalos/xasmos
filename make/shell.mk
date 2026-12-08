@@ -6,7 +6,7 @@ REXX   ?= rexx
 
 CLANG_FLAGS_USER := --target=x86_64-linux-gnu -O2 -fcf-protection=none \
   -fno-asynchronous-unwind-tables -fno-unwind-tables -ffreestanding \
-  -fno-stack-protector -fPIE -mno-red-zone
+  -fno-stack-protector -fPIE -mno-red-zone -mno-sse -mno-mmx -mno-avx
 
 SHELL_INC := -isystem $(CLANG_RES)/include -I$(SRC_DIR)/kerncall/include \
   -I$(SRC_DIR)/user/include -I$(SRC_DIR)/user/include/arch/amd64 -I$(SRC_DIR)/user/xsh

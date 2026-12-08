@@ -44,7 +44,7 @@ static inline int64_t xsys_alloc(uint64_t frames, uint64_t rights, XToken *out) 
 }
 static inline void xsys_yield(void) { xsys3(XSYS_YIELD, 0, 0, 0); }
 static inline int64_t xsys_readline(XToken con, char *buf, uint64_t max) {
-    return xsys3(XSYS_READLINE, con, (uint64_t)(uintptr_t)buf, max);
+    return xsys3(XSYS_READLINE, (uint64_t)(uintptr_t)buf, max, (uint64_t)con);
 }
 static inline int64_t xsys_exit(uint64_t code)   { return xsys3(XSYS_EXIT, code, 0, 0); }
 static inline uint64_t xsys_info(uint64_t field) { return (uint64_t)xsys3(XSYS_INFO, field, 0, 0); }
