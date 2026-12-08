@@ -18,7 +18,6 @@ SRCS := \
 	arch/amd64/kernel/xeret/serial.c \
 	arch/amd64/kernel/xeret/idt.c \
 	arch/amd64/kernel/xeret/kbd.c \
-	arch/amd64/kernel/xeret/kernel_lib.c \
 	arch/amd64/kernel/xeret/gdt.c \
 	arch/amd64/kernel/xeret/lapic.c \
 	arch/amd64/kernel/xeret/proc.c \
@@ -36,23 +35,6 @@ SRCS := \
 	arch/amd64/drivers/pci/pci.c \
 	arch/amd64/init/exit/exit.c \
 	arch/amd64/init/exit/stage_volumes.c \
-	arch/amd64/apps/xsh/core/shell.c \
-	arch/amd64/apps/xsh/utils/form.c \
-	arch/amd64/apps/xsh/utils/remove.c \
-	arch/amd64/apps/xsh/utils/echo.c \
-	arch/amd64/apps/xsh/utils/mem.c \
-	arch/amd64/apps/xsh/utils/tokens.c \
-	arch/amd64/apps/xsh/utils/stat.c \
-	arch/amd64/apps/xsh/utils/hexdump.c \
-	arch/amd64/apps/xsh/utils/run.c \
-	arch/amd64/apps/xsh/utils/pci.c \
-	arch/amd64/apps/xsh/utils/nvme.c \
-	arch/amd64/apps/xsh/utils/fs/mount.c \
-	arch/amd64/apps/xsh/utils/fs/unmount.c \
-	arch/amd64/apps/xsh/utils/fs/format.c \
-	arch/amd64/apps/xsh/utils/fs/sync.c \
-	arch/amd64/apps/xsh/utils/fs/install.c \
-	arch/amd64/apps/xsh/images/images.c \
 	arch/amd64/drivers/storage/nvme/nvme.c \
 	arch/amd64/drivers/storage/nvme/nvme_xq.c \
 	arch/amd64/drivers/storage/nvme/nvme_q.c \
@@ -85,29 +67,15 @@ SRCS := \
 	core/dev/dev.c \
 	core/irq/irqvec.c \
 	core/xqueue/xqueue.c \
-	core/exfs/exfs.c \
-	core/exfs/gmap.c \
-	core/exfs/sb.c \
-	core/exfs/path.c \
-	core/exfs/exfs.c \
-	core/exfs/gmap.c \
-	core/exfs/sb.c \
-	core/exfs/path.c \
-	core/exfs/exfs.c \
-	core/exfs/gmap.c \
-	core/exfs/sb.c \
-	core/exfs/path.c \
 	core/exb/exb.c \
 	core/exb/load.c
 
 OBJS := $(SRCS:%.c=$(BUILD)/obj/%.o)
 
 INCLUDES := \
-	-Isource/user/include \
+	-Isource/user/include -Isource/user/arch/amd64/include \
 	\
 	-I$(SRC_DIR)/arch/amd64/apps/services \
-	-I$(SRC_DIR)/arch/amd64/apps/xsh/images \
-	-I$(SRC_DIR)/arch/amd64/apps/xsh/utils \
 	-I$(SRC_DIR)/arch/amd64/boot/exord/bios \
 	\
 	-I$(SRC_DIR)/arch/amd64/drivers/audio/hda \
