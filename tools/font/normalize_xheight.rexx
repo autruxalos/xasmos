@@ -8,7 +8,6 @@ end
 tmp  = src || '.tmp'
 keep = 'd l f i j t'
 
-/* 1. Leer el archivo completo */
 nlines = 0
 do while lines(src) > 0
   nlines = nlines + 1
@@ -16,7 +15,6 @@ do while lines(src) > 0
 end
 call stream src, 'c', 'close'
 
-/* 2. Reescribir cada minuscula normal */
 changed = 0
 do i = 1 to nlines
   l = line.i
@@ -27,7 +25,6 @@ do i = 1 to nlines
   if ch < 'a' | ch > 'z' then iterate
   if wordpos(ch, keep) > 0 then iterate
 
-  /* 2a. Los 16 bytes pasan a b.0 .. b.15 */
   n = 0
   body = translate(body, ' ', ',')
   do k = 1 to words(body)
@@ -41,7 +38,6 @@ do i = 1 to nlines
     exit 1
   end
 
-  /* 2b. Copia original y reescalado de las filas 6..12 */
   do r = 0 to 15
     o.r = b.r
   end
@@ -50,7 +46,6 @@ do i = 1 to nlines
     b.r = o.s
   end
 
-  /* 2c. Reconstruir la linea conservando el comentario */
   out = ''
   do r = 0 to 15
     out = out || '0x' || right(d2x(b.r), 2, '0')
@@ -60,7 +55,6 @@ do i = 1 to nlines
   changed = changed + 1
 end
 
-/* 3. Escribir en temporal y reemplazar solo si todo ha ido bien */
 address system 'rm -f' tmp
 do i = 1 to nlines
   call lineout tmp, line.i
@@ -68,5 +62,5 @@ end
 call stream tmp, 'c', 'close'
 address system 'mv -f' tmp src
 
-say 'minusculas normalizadas:' changed
+say 'minuscules normalized:' changed
 exit 0
