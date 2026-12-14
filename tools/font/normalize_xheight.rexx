@@ -1,8 +1,4 @@
-/* normalize_xheight.rexx -- lleva el cuerpo de las minusculas a una altura
- * de x de 7 filas (filas 6..12) en xfont8x16.h.
- * Filas origen 8..12 (5 px) reescaladas por vecino mas cercano.
- * Excepciones: d l f i j t (ascendentes/descendentes, forma propia).
- * Uso: regina tools/font/normalize_xheight.rexx FUENTE.h */
+/* normalize_xheight.rexx */
 parse arg src
 if src = '' then do
   say 'usage: regina tools/font/normalize_xheight.rexx FUENTE.h'
