@@ -2,6 +2,7 @@
 #include "serviceexfs_exb.h"
 #include "serviceauxlad_exb.h"
 #include "y_exb.h"
+#include "rogue_exb.h"
 #include "e1000.h"
 #include "usb_hid.h"
 /******************************************************************************
@@ -523,6 +524,23 @@ void exit_launch_shell(void) {
     (void)xep_create(g_shell_owner, &ep_rep_r);
     (void)xep_send_cap(g_shell_owner, ep_rep_r, g_shell_owner, &ep_rep_s);
     XContext ctx; XProcResult r;
+    UINT32 own_rog = owner_new();
+    XToken bud_rog = XTOKEN_INVALID;
+    XAspace as_rog; XLoadResult res_rog; XContext ctx_rog; XProcResult r_rog;
+    if (own_rog && xtok_budget_mint(own_rog, 16, &bud_rog) == 0 &&
+        xas_create(&as_rog, own_rog) == XAS_OK &&
+        xload_exb(&as_rog, own_rog, (uint64_t)bud_rog, g_rogue_exb, g_rogue_exb_len, &res_rog) == XLOAD_OK) {
+        xtok_release(bud_rog);
+        xctx_init(&ctx_rog, res_rog.entry, res_rog.stack_top);
+        int st_rog;
+        do { st_rog = xproc_run_ctx(&as_rog, &ctx_rog, &r_rog); } while (st_rog == XPROC_YIELD || st_rog == XPROC_PREEMPT);
+        if (st_rog == XPROC_EXIT && r_rog.exit_code == 0)
+            xk_println("[TEST] rogue.exb exit=0 (4/4 unauthorized actions refused)");
+        else
+            xk_println("[TEST] rogue.exb FAILED");
+        xproc_reap(&as_rog);
+        owner_retire(own_rog);
+    }
     UINT32 own_y = owner_new();
     XToken bud_y = XTOKEN_INVALID, ep_y_r = XTOKEN_INVALID, ep_y_s = XTOKEN_INVALID;
     XAspace as_y; XLoadResult res_y; XContext ctx_y; int y_ok = 0;

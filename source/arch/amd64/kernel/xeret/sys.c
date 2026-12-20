@@ -226,6 +226,7 @@ static int copy_to_user(XAspace *as, UINT64 uva, const void *src, UINT64 len) {
 
 
 static void sys_write_con(XAspace *as, ExcFrame *f) {
+    if (xtok_con_authorize(as->owner_id, (XToken)f->rdx, XTOK_RIGHT_WRITE) != 0) { ret(f, XERR_BADTOKEN); return; }
     char buf[257];
     UINT64 len = f->rsi;
     if (len > 256) len = 256;
@@ -236,6 +237,7 @@ static void sys_write_con(XAspace *as, ExcFrame *f) {
 }
 
 static void sys_readline_con(XAspace *as, ExcFrame *f) {
+    if (xtok_con_authorize(as->owner_id, (XToken)f->rdx, XTOK_RIGHT_READ) != 0) { ret(f, XERR_BADTOKEN); return; }
     char buf[260];
     UINT64 max = f->rsi;
     if (max == 0) { ret(f, XERR_INVAL); return; }
@@ -249,7 +251,7 @@ static void sys_readline_con(XAspace *as, ExcFrame *f) {
 }
 
 static void sys_clear_con(XAspace *as, ExcFrame *f) {
-    (void)as;
+    if (xtok_con_authorize(as->owner_id, (XToken)f->rdi, XTOK_RIGHT_WRITE) != 0) { ret(f, XERR_BADTOKEN); return; }
     xk_clear();
     ret(f, 0);
 }

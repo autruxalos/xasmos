@@ -41,3 +41,25 @@ shell: $(SHELL_HDR)
 	@sha512sum $(SHELL_EXB)
 
 .PHONY: shell
+
+ROGUE_SRC := tests/arch/amd64/rogue/rogue_prog.c
+ROGUE_OBJ := $(BUILD)/user/rogue.o
+ROGUE_ELF := $(BUILD)/user/rogue.elf
+ROGUE_EXB := $(BUILD)/user/rogue.exb
+ROGUE_HDR := tests/arch/amd64/rogue/rogue_exb.h
+
+$(ROGUE_OBJ): $(ROGUE_SRC) make/shell.mk
+	@mkdir -p $(dir $@)
+	clang $(CLANG_FLAGS_USER) $(SHELL_INC) -c $(ROGUE_SRC) -o $@
+
+$(ROGUE_ELF): $(ROGUE_OBJ) $(SHELL_MEM) $(SRC_DIR)/arch/amd64/autruxal/xent.ld
+	$(LD_EXB) -nostdlib -static -T $(SRC_DIR)/arch/amd64/autruxal/xent.ld -e _start $(ROGUE_OBJ) $(SHELL_MEM) -o $@
+
+$(ROGUE_EXB): $(ROGUE_ELF) tools/exb/exbpack.rexx
+	$(REXX) tools/exb/exbpack.rexx elf2exb $< $@
+
+$(ROGUE_HDR): $(ROGUE_EXB) tools/exb/embed.rexx
+	$(REXX) tools/exb/embed.rexx $(ROGUE_EXB) $@ g_rogue_exb
+
+rogue: $(ROGUE_HDR)
+.PHONY: rogue

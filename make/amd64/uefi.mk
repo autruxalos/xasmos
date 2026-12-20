@@ -399,7 +399,7 @@ $(HOST_BIN)/exo_full_test: $(HOST_BIN) tests/arch/amd64/exo_full_test.c tests/ar
 
 .PHONY: efi clean disk qemu host-tests
 
-efi: $(EFI_OUT)
+efi: $(SHELL_HDR) $(ROGUE_HDR) $(EFI_OUT)
 
 clean:
 	rm -rf $(BUILD) $(HOST_BIN)
