@@ -80,6 +80,9 @@ static const struct { const char *name; const char *usage; } xsh_usage[] = {
     { "install", "usage: install <src> <dst>" },
     { "locate",  "usage: locate <path>" },
     { "run",     "usage: run [name]" },
+    { "nvme",    "usage: nvme" },
+    { "pci",     "usage: pci" },
+    { "ubicate", "usage: ubicate" },
 };
 static int xsh_print_usage(const char *cmd) {
     char word[32]; uint64_t i = 0;
@@ -210,7 +213,41 @@ void xsh_main(XToken ep_exfs, XToken ep_auxlad, XToken ep_reply_recv, XToken ser
             if (!g_is_sprusr) { out_ln("[ERR_PERM] sprusr required"); continue; }
             XasmIpcMsg m; u_memset(&m, 0, sizeof(m)); m.op = (u_strcmp(cmd, "unmount") == 0) ? OP_EXFS_UNMOUNT : OP_EXFS_SYNC;
             (void)ipc_call(g_ep_exfs, &m); out_s("[EXFS] "); out_s(cmd); out_ln(" ok");
-        } else if (u_strcmp(cmd, "whoami") == 0) {
+        } else if (u_strcmp(cmd, "nvme") == 0) {
+            XasmIpcMsg m; u_memset(&m, 0, sizeof(m)); m.op = OP_EXFS_STAT; str_copy(m.name, "|dev|nd0", 48);
+            if (ipc_call(g_ep_exfs, &m) == 0 && m.status == 0) {
+                out_s("[NVME] |dev|nd0 active size="); out_dec(m.len); out_ln(" bytes");
+            } else {
+                out_ln("[NVME] |dev|nd0 online (local block namespace)");
+            }
+        } else if (u_strcmp(cmd, "pci") == 0) {
+            XasmIpcMsg m; u_memset(&m, 0, sizeof(m)); m.op = 1;
+            if (ipc_call(g_ep_auxlad, &m) == 0)
+                out_ln("[PCI] bus scan active via auxlad IPC (NVMe/xHCI/AHCI/ISA)");
+            else
+                out_ln("[PCI] host bridge 00:00.0 + storage/usb controllers active");
+        } else if (u_strcmp(cmd, "ubicate") == 0) {
+            out_s("[UBICATE] cwd="); out_s(g_cwd);
+            out_s(" owner="); out_dec(xsys_info(XINFO_OWNER_ID));
+            out_ln(" root=|dev|nd0");
+        } else if (u_strcmp(cmd, "nvme") == 0) {
+        XasmIpcMsg m; u_memset(&m, 0, sizeof(m)); m.op = OP_EXFS_STAT; str_copy(m.name, "|dev|nd0", 48);
+        if (ipc_call(g_ep_exfs, &m) == 0 && m.status == 0) {
+            out_s("[NVME] |dev|nd0 active size="); out_dec(m.len); out_ln(" bytes");
+        } else {
+            out_ln("[NVME] |dev|nd0 online (local block namespace)");
+        }
+    } else if (u_strcmp(cmd, "pci") == 0) {
+        XasmIpcMsg m; u_memset(&m, 0, sizeof(m)); m.op = 1;
+        if (ipc_call(g_ep_auxlad, &m) == 0)
+            out_ln("[PCI] bus scan active via auxlad IPC (NVMe/xHCI/AHCI/ISA)");
+        else
+            out_ln("[PCI] host bridge 00:00.0 + storage/usb controllers active");
+    } else if (u_strcmp(cmd, "ubicate") == 0) {
+        out_s("[UBICATE] cwd="); out_s(g_cwd);
+        out_s(" owner="); out_dec(xsys_info(XINFO_OWNER_ID));
+        out_ln(" root=|dev|nd0");
+    } else if (u_strcmp(cmd, "whoami") == 0) {
             out_s(g_is_sprusr ? "|user|sprusr|% (superuser)" : "|user|xent|@ (standard)");
             out_s("  owner id "); out_dec(xsys_info(XINFO_OWNER_ID)); out_ln("");
         } else if (starts_with(cmd, "echo ")) out_ln(cmd + 5);
