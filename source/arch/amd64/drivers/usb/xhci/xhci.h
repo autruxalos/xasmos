@@ -35,5 +35,7 @@ int xhci_configure_bulk(uint32_t slot, uint8_t ep_in, uint16_t mps_in, uint8_t e
 int xhci_bulk_xfer(uint32_t slot, uint8_t ep_addr, uint64_t buf_phys, uint32_t len);
 int xhci_find_connected_port_from(uint32_t start_port, uint32_t *port_out, uint32_t *speed_out);
 int xhci_configure_intr_in(uint32_t slot, uint8_t ep_in, uint16_t mps_in, uint8_t interval);
+int xhci_intr_arm(uint32_t slot, uint8_t ep_addr, uint64_t buf_phys, uint32_t len);
+int xhci_intr_poll(uint32_t slot);
 int xhci_intr_xfer(uint32_t slot, uint8_t ep_addr, uint64_t buf_phys, uint32_t len);
 #endif

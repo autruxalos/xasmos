@@ -1,7 +1,7 @@
 #include "usb_hid.h"
 #include "xhci.h"
 #include "kmemory.h"
-static struct { UsbHidInfo info; UsbHidEndpoint kbd_ep, mouse_ep; UsbHidKbdState kbd_st; uint8_t *dma; uint64_t dma_pa; char rbuf[32]; uint32_t rhead, rtail; } g_hid;
+static struct { UsbHidInfo info; UsbHidEndpoint kbd_ep, mouse_ep; UsbHidKbdState kbd_st; uint8_t *dma; uint64_t dma_pa; char rbuf[32]; uint32_t rhead, rtail; uint8_t kbd_armed; } g_hid;
 int usb_hid_init(UsbHidInfo *out) {
     XhciInfo xi;
     if (xhci_get_info(&xi) != XHCI_OK || !xi.active) return -1;
@@ -46,9 +46,18 @@ int usb_hid_poll_char(char *ch_out) {
     if (g_hid.rhead != g_hid.rtail) { *ch_out = g_hid.rbuf[g_hid.rtail & 31u]; g_hid.rtail++; return 1; }
     if (!g_hid.info.kbd_active) return 0;
     uint8_t *rep = g_hid.dma + 512u;
-    if (xhci_intr_xfer(g_hid.info.kbd_slot, g_hid.info.kbd_ep, g_hid.dma_pa + 512ULL, 8u) == XHCI_OK) {
-        char tmp[6]; int n = usb_hid_kbd_decode(&g_hid.kbd_st, rep, tmp, 6u);
-        for (int i = 0; i < n; i++) { g_hid.rbuf[g_hid.rhead & 31u] = tmp[i]; g_hid.rhead++; }
+    if (!g_hid.kbd_armed) {
+        if (xhci_intr_arm(g_hid.info.kbd_slot, g_hid.info.kbd_ep, g_hid.dma_pa + 512ULL, 8u) == XHCI_OK)
+            g_hid.kbd_armed = 1u;
+    } else {
+        int pr = xhci_intr_poll(g_hid.info.kbd_slot);
+        if (pr == XHCI_OK) {
+            char tmp[6]; int n = usb_hid_kbd_decode(&g_hid.kbd_st, rep, tmp, 6u);
+            for (int i = 0; i < n; i++) { g_hid.rbuf[g_hid.rhead & 31u] = tmp[i]; g_hid.rhead++; }
+            g_hid.kbd_armed = 0u;
+        } else if (pr == XHCI_E_CMD) {
+            g_hid.kbd_armed = 0u;
+        }
     }
     if (g_hid.rhead != g_hid.rtail) { *ch_out = g_hid.rbuf[g_hid.rtail & 31u]; g_hid.rtail++; return 1; }
     return 0;

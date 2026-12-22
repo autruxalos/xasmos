@@ -311,8 +311,9 @@ int xhci_configure_intr_in(uint32_t slot, uint8_t ep_in, uint16_t mps_in, uint8_
     if (alloc_zero_page(&rin_pa, &rin_v) != 0) return XHCI_E_NOMEM;
     xhci_cmd_ring_init(&ds->ep_ring[dci_in], (XhciTrb *)rin_v, rin_pa, XHCI_RING_TRBS);
     uint32_t *ecin = ctx_dw(ds->in_ctx, dci_in + 1u);
-    uint32_t iv = interval ? (uint32_t)interval : 4u;
-    if (iv > 15u) iv = 15u;
+    uint32_t iv = (ds->speed == 1u || ds->speed == 2u)
+        ? ((interval >= 3u && interval <= 10u) ? (uint32_t)interval : 6u)
+        : ((interval >= 1u && interval <= 15u) ? (uint32_t)interval : 4u);
     ecin[0] = (iv << 16);
     ecin[1] = (3u << 1) | (7u << 3) | ((uint32_t)mps_in << 16);
     ecin[2] = (uint32_t)(rin_pa | 1ULL);
@@ -320,6 +321,28 @@ int xhci_configure_intr_in(uint32_t slot, uint8_t ep_in, uint16_t mps_in, uint8_
     ecin[4] = ((uint32_t)mps_in << 16) | (uint32_t)mps_in;
     XhciTrb ev;
     return xhci_send_cmd(ds->in_ctx_pa, 0u, XHCI_TRB_CONFIG_EP, (slot << 24), &ev);
+}
+int xhci_intr_arm(uint32_t slot, uint8_t ep_addr, uint64_t buf_phys, uint32_t len) {
+    if (slot == 0u || slot > XHCI_MAX_SLOTS_CAP) return XHCI_E_NODEV;
+    uint32_t dci = ep_dci(ep_addr);
+    XhciCmdRing *r = &g_xdev[slot].ep_ring[dci];
+    xhci_cmd_ring_push(r, buf_phys, len, XHCI_TRB_NORMAL, XHCI_TRB_IOC);
+    __asm__ volatile("mfence" ::: "memory");
+    ring_doorbell(slot, dci);
+    return XHCI_OK;
+}
+int xhci_intr_poll(uint32_t slot) {
+    XhciTrb ev; uint64_t erdp = 0;
+    while (xhci_evt_ring_poll(&g_xhci.evt, &ev, &erdp)) {
+        ir0_wr64(XHCI_IR_ERDP, erdp);
+        uint32_t iman = ir0_rd32(XHCI_IR_IMAN);
+        if (iman & XHCI_IMAN_IP) ir0_wr32(XHCI_IR_IMAN, iman | XHCI_IMAN_IP);
+        if (xhci_trb_type(&ev) == XHCI_TRB_TRANSFER_EVT && xhci_evt_slot(&ev) == slot) {
+            uint32_t cc = xhci_evt_cc(&ev);
+            return (cc == XHCI_CC_SUCCESS || cc == 13u) ? XHCI_OK : XHCI_E_CMD;
+        }
+    }
+    return XHCI_E_TIMEOUT;
 }
 int xhci_intr_xfer(uint32_t slot, uint8_t ep_addr, uint64_t buf_phys, uint32_t len) {
     if (slot == 0u || slot > XHCI_MAX_SLOTS_CAP) return XHCI_E_NODEV;

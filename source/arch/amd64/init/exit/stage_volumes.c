@@ -394,7 +394,7 @@ int stage_volumes(void) {
             xk_print(" ctx=");   report_hex((UINT64)xi.ctx_size, 2);
             xk_print("B conn="); report_hex((UINT64)xi.connected_ports, 2);
             UsbMscInfo mi;
-            UsbHidInfo hi; int hrc = usb_hid_init(&hi); if (hrc == 0) { xk_print("[USB-HID] kbd="); report_hex((UINT64)hi.kbd_active, 2); xk_print(" mouse="); report_hex((UINT64)hi.mouse_active, 2); xk_println(""); }
+            UsbHidInfo hi; int hrc = usb_hid_init(&hi); if (hrc == 0) { xk_print("[USB-HID] kbd="); report_hex((UINT64)hi.kbd_active, 2); xk_print(" mouse="); report_hex((UINT64)hi.mouse_active, 2); xk_println(""); } else { xk_print("[USB-HID] rc="); report_hex((UINT64)(int64_t)hrc, 2); xk_println(""); }
     E1000Info ni; if (e1000_init(&ni) == 0) { xk_print("[NIC-E1000] dev="); report_hex((UINT64)ni.device, 4); xk_println(""); }
     HdaInfo ai; if (hda_init(&ai) == 0) { xk_print("[AUDIO-HDA] codecs="); report_hex((UINT64)ai.codec_mask, 4); xk_println(""); }
     int mrc = usb_msc_init(&mi);
